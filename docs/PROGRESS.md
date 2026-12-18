@@ -2,6 +2,14 @@
 
 Running log so a later session can resume. Newest entry first.
 
+## 2026-12-18 — 0.5.1: BANC metadata re-pin (branch fix/banc-meta-repin)
+
+- Cause of heavy-validation failures since 2026-11-16 (runs 43848451451, 45166047631 and later): upstream replaced `banc_888_meta.feather` in place on 2026-11-11 (GCS generation 1794372660597213), so the pinned sha256 no longer matched.
+- Raw diff, old vs new: same 188,508 rows, ids and columns; `side` filled for 14,901 neurons; one `hemilineage` relabel. Edge list unchanged since 2026-06-02.
+- Store diff after `flyconn data pull banc@888 --level weights --force`: `edges.parquet` byte-identical; 13,617 neurons gain `side` (now 74,554 left / 81,304 right / 0 missing); one hemilineage relabel.
+- Golden: test_banc, test_classify, test_w5_lines: 11 passed in 326 s. Classification metrics in benchmarks/classify_flywire_783.json identical to the shipped values.
+- Second in-place patch of this file (first: root_890 column, 2026-08-21). Old pins are kept in the registry note. Open: if it keeps happening, consider a registry field for superseded checksums.
+
 ## 2026-10-24 — M14 scientific hardening (branch m14-hardening)
 
 - Built (ADR-0012; plan `docs/superpowers/plans/2026-10-24-m14-scientific-hardening.md`): all on by default for robustness specs; plain experiments and sweeps unchanged.
