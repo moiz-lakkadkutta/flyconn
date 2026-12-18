@@ -316,6 +316,8 @@ MaleCNS calibration protocol (78 LB3 GRNs -> 2 MN9, 5 trials x 0.5 s, CPU float3
 
 ### 6d. BANC v888 through the flyconn converter (M8, 2026-09-29)
 
+Re-checked 2026-12-18 on the re-pinned metadata (0.5.1): counts and edges unchanged; `side` now set for all 155,858 neurons (was missing for 13,617).
+
 | Quantity | flyconn | Published |
 |---|---|---|
 | Neurons (proofread or rough, excluding glia/trachea/non-neurons) | 155,858 | 155,916 proofread + roughly proofread (Bates 2026) |

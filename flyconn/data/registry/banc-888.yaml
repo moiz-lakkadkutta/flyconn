@@ -19,12 +19,12 @@ synapse_threshold:
 files:
   - name: banc_888_meta.feather
     url: https://storage.googleapis.com/lee-lab_brain-and-nerve-cord-fly-connectome/compiled_data/banc_888/banc_888_meta.feather
-    bytes: 57503026
-    sha256: 86ccf5df0c67419f8c5f43e93a7ed38d23a080e9f7fde26737290252f3780098
-    md5_b64: jCuTpgjHFj7J2U1o4HVv9A==
+    bytes: 57550730
+    sha256: 60a7c2252841c9f05aef0803c84bc3be7802b211f6bd2a40cef123ee3ad6265f
+    md5_b64: YjyrACb8v8r2J/2q+en7HQ==
     level: meta
     role: annotations
-    note: "188,508 x 81; patched in place after publication (root_890 column) - checksum pins the 2026-08-21 version."
+    note: "188,508 x 81; patched in place after publication. Checksum pins the 2026-11-11 version (side filled for 14,901 neurons, one hemilineage relabel; same ids and columns). Superseded pin (2026-08-21 version, root_890 patch): 57,503,026 bytes, sha256 86ccf5df0c67419f8c5f43e93a7ed38d23a080e9f7fde26737290252f3780098."
   - name: banc_888_edgelist_simple_v2.feather
     url: https://storage.googleapis.com/lee-lab_brain-and-nerve-cord-fly-connectome/compiled_data/banc_888/banc_888_edgelist_simple_v2.feather
     bytes: 305250378
