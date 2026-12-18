@@ -10,7 +10,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 - **BANC v888 metadata re-pinned.** Upstream replaced `banc_888_meta.feather` in place on 2026-11-11, so `flyconn data pull banc@888` failed with `ChecksumMismatchError` (weekly heavy validation red since 2026-11-16). New pin: 57,550,730 bytes, sha256 `60a7c225...ad6265f`. Superseded pin (2026-08-21 version): 57,503,026 bytes, sha256 `86ccf5df...f3780098`, recorded in the registry note.
 - What changed upstream: same 188,508 rows, ids and columns. `side` was filled in for 14,901 neurons and one `hemilineage` changed (`putative_primary` -> `LB7__prim`). The edge list is unchanged.
 - Effect on the flyconn store: edges identical. 13,617 stored neurons that had no `side` now have one (every BANC neuron now has a side: 74,554 left, 81,304 right), plus the one hemilineage relabel. Anything selecting BANC neurons by `side` can now include neurons it skipped before. BANC golden tests (test_banc, test_classify, test_w5_lines) pass unchanged; classification metrics are identical (BANC group top-1 0.657).
-- Existing caches: delete `$FLYCONN_CACHE/raw/banc/888/banc_888_meta.feather` and run `flyconn data pull banc@888 --level weights --force`.
+- Existing caches update themselves: the next `flyconn data pull banc@888` sees the old file fail the new checksum, re-downloads it and rebuilds the store.
 
 ## [0.5.0] - 2026-10-27
 
