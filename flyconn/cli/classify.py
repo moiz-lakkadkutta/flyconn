@@ -102,6 +102,31 @@ def _open_or_refuse(ref: str) -> Store:
         _refuse(str(exc))
 
 
+def _ids_misfit(ids: list[int], store: Store, ref: str) -> str | None:
+    """Why ``ids`` cannot be classified in ``store``; None if they can."""
+    if not ids:
+        return "no neuron ids"
+    known = set(store.neurons(columns=["neuron_id"])["neuron_id"].tolist())
+    missing = [i for i in ids if i not in known]
+    if not missing:
+        return None
+    shown = ", ".join(str(i) for i in missing[:5]) + (", ..." if len(missing) > 5 else "")
+    return f"{len(missing)} neuron id(s) not in {ref}: {shown}"
+
+
+def _groups_misfit(groups: dict[str, list[int]], store: Store, ref: str) -> str | None:
+    """Why no atlas can be built from ``groups``; None if it can. Unknown ids alone are fine."""
+    known = set(store.neurons(columns=["neuron_id"])["neuron_id"].tolist())
+    group_of: dict[int, str] = {}
+    for label, members in groups.items():
+        for i in members:
+            if i in known and group_of.setdefault(i, label) != label:
+                return f"neuron {i} is in two groups, {group_of[i]!r} and {label!r}"
+    if not any(group_of.values()):  # an empty label counts as no label
+        return f"no labelled group has a neuron of {ref}"
+    return None
+
+
 @app.command("run")
 def run_cmd(
     query: Annotated[str, typer.Argument(help="query dataset, e.g. malecns@1.0")],
@@ -131,6 +156,14 @@ def run_cmd(
     neuron_ids = _read_or_refuse(read_ids, ids) if ids is not None else None
     reference_store = _open_or_refuse(reference)
     query_store = _open_or_refuse(query)
+    if group_map is not None and (why := _groups_misfit(group_map, reference_store, reference)):
+        _refuse(f"{groups}: {why}")
+    if neuron_ids is not None and (why := _ids_misfit(neuron_ids, query_store, query)):
+        _refuse(f"{ids}: {why}")
+    if cell_type is not None:
+        types = query_store.neurons(columns=["cell_type"])["cell_type"]
+        if not (types == cell_type).any():
+            _refuse(f"no neurons of type {cell_type!r} in {query}")
     atlas = build_atlas(
         reference_store,
         groups=group_map,
