@@ -5,7 +5,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from flyconn.data.cache import store_dir as cached_store_dir
 from flyconn.data.convert.common import write_parquet, write_provenance
+from flyconn.data.registry import get_dataset, list_datasets
 from flyconn.data.schema import conform_edges, conform_neurons
 from flyconn.data.store import Store
 from flyconn.testing import synthetic_connectome
@@ -80,3 +82,24 @@ def test_missing_edges_file_gives_empty_frame_with_schema(store_dir: Path):
     e = s.edges()
     assert list(e.columns)[:5] == ["dataset", "version", "pre", "post", "weight"]
     assert len(e) == 0
+
+
+@pytest.mark.parametrize("ref", list_datasets())
+def test_open_without_a_download_names_dataset_folder_and_pull_command(tmp_path, monkeypatch, ref):
+    monkeypatch.setenv("FLYCONN_CACHE", str(tmp_path))
+    spec = get_dataset(ref)
+    level = "weights" if any(f.level == "weights" for f in spec.files) else "meta"
+    assert any(f.level == level for f in spec.files)  # the command names a level it does have
+    with pytest.raises(FileNotFoundError) as why:
+        Store.open(ref)
+    text = str(why.value)
+    assert text.startswith(f"{ref} ")
+    assert str(cached_store_dir(spec)) in text
+    assert text.endswith(f"flyconn data pull {ref} --level {level}")
+
+
+def test_a_folder_without_provenance_is_named_without_a_pull_command(tmp_path):
+    with pytest.raises(FileNotFoundError) as why:
+        Store(tmp_path)
+    assert str(tmp_path) in str(why.value)
+    assert "flyconn data pull" not in str(why.value)
