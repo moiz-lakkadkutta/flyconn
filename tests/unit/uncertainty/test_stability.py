@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from flyconn.graph import ConnectivityMatrix
 from flyconn.uncertainty.stability import path_stability
@@ -59,3 +60,14 @@ def test_path_stability_threshold_sweep_reports_presence_per_threshold():
     assert res.thresholds == (1, 5, 9)
     assert isinstance(res.summary(), pd.DataFrame)
     assert np.isfinite(res.paths["strength_mean"]).all()
+
+
+def test_path_stability_reports_truncated_enumeration():
+    m = _toy()
+    with pytest.warns(UserWarning, match="stopped at 1 paths"):
+        res = path_stability(
+            m, sources=[1], targets=[3], n_samples=5, thresholds=[1, 5], max_paths=1
+        )
+    assert res.provenance["truncated_thresholds"] == (1, 5)
+    full = path_stability(m, sources=[1], targets=[3], n_samples=5, thresholds=[1, 5])
+    assert full.provenance["truncated_thresholds"] == ()

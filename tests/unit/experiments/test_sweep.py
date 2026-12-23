@@ -456,3 +456,23 @@ def test_activity_ranking_still_default_and_picks_the_busy_sink(relay_store: Sto
     res = run_sweep(spec, out_dir=tmp_path / "out", store=relay_store)
     chosen = res.variants.loc[res.variants["simulated"], "variant"].tolist()
     assert len(chosen) == 1 and chosen[0] in {"SinkC", "S", "R"}
+
+
+def test_truncated_pathway_ranking_is_reported(
+    relay_store: Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from functools import partial
+
+    import flyconn.experiments.sweep as sweep_mod
+
+    d = _relay_spec(
+        relay_store, {"rank_by": "pathway", "pathway": {"readout": "R", "min_weight": 1}}
+    )
+    full = run_sweep(spec_from_dict(d), out_dir=tmp_path / "full", store=relay_store)
+    assert full.provenance["sweep"]["paths_truncated"] is False
+    monkeypatch.setattr(sweep_mod, "find_paths", partial(sweep_mod.find_paths, max_paths=1))
+    with pytest.warns(UserWarning, match="stopped at 1 paths"):
+        cut = run_sweep(spec_from_dict(d), out_dir=tmp_path / "cut", store=relay_store)
+    assert cut.provenance["sweep"]["paths_truncated"] is True
+    assert "ranking is incomplete" in (tmp_path / "cut" / "report.html").read_text()
+    assert "ranking is incomplete" not in (tmp_path / "full" / "report.html").read_text()
