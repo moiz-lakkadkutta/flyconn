@@ -40,3 +40,11 @@ A finding is offered only if it holds that way in the best-guess brain.
 - "Fixing" a group assumes the best guess for it is right. A lab check could show the opposite.
 - The 8 relay types are the hand-picked ones from flyconn-play.
 - Everything is a model prediction for one stimulus and one readout.
+
+**Round two, revised (written before simulating the new groups).** In the first 49 runs, "everyone else" (about 166,600
+neurons) was the best or joint-best group for every finding, and no lab can check it. It stays in the data as a ceiling but is no longer
+a choice. Two groups replace it, picked by synapse counts alone: the 20 cell types that receive the most synapses from
+the 49 sugar sensors, and the 20 that give the most synapses to MN9 (both without the sugar sensors, the 8 relay types and MN9).
+A type may be in both. Both groups are reported whatever they show.
+
+**Design chosen:** A + B (persona test in `2026-12-23-brain-multiverse-persona-test.md`).
