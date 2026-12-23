@@ -10,6 +10,7 @@ Matches are ranked similarity candidates, not expression ground truth.
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -81,15 +82,35 @@ def aggregate_cds_matches(
     return out
 
 
+def _read_cached(path: Path) -> dict[str, Any] | None:
+    """Content of a cache file; None if it is missing or cut off (not readable as JSON)."""
+    try:
+        return cast("dict[str, Any]", json.loads(path.read_text()))
+    except (FileNotFoundError, ValueError):  # ValueError: broken JSON or a split UTF-8 character
+        return None
+
+
+def _write_cached(path: Path, text: str) -> None:
+    """Write next to ``path``, then rename, so ``path`` only ever names a complete file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(f"{path.name}.{uuid.uuid4().hex}.part")
+    try:
+        part.write_text(text)
+        part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
+
+
 def _get_json(path: str, version: str, timeout: float = 60.0) -> dict[str, Any]:
     cache = cache_root() / "neuronbridge" / version / path
-    if cache.exists():
-        return cast("dict[str, Any]", json.loads(cache.read_text()))
+    cached = _read_cached(cache)
+    if cached is not None:
+        return cached
     resp = requests.get(f"{BUCKET}/{version}/{path}", timeout=timeout)
     resp.raise_for_status()
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(resp.text)
-    return cast("dict[str, Any]", resp.json())
+    data = cast("dict[str, Any]", resp.json())  # raises before anything that is not JSON is cached
+    _write_cached(cache, resp.text)
+    return data
 
 
 def fetch_line_off_targets(
@@ -123,19 +144,21 @@ def local_cache_path() -> Path:
 def cached_off_target_count(
     line: str, *, version: str = DEFAULT_VERSION, max_images: int = 50
 ) -> int | None:
-    """Distinct EM bodies matched to ``line`` from the local cache only; None if not cached."""
+    """Distinct EM bodies matched to ``line`` from the local cache only.
+
+    None if a file it needs is not cached or is cut off.
+    """
     root = cache_root() / "neuronbridge" / version / "metadata"
-    meta_path = root / "by_line" / f"{line}.json"
-    if not meta_path.exists():
+    meta = _read_cached(root / "by_line" / f"{line}.json")
+    if meta is None:
         return None
-    meta = json.loads(meta_path.read_text())
     results: list[dict[str, Any]] = []
     for img in meta.get("results", [])[:max_images]:
         cds = img.get("files", {}).get("CDSResults")
         if not cds:
             continue
-        p = root / "cdsresults" / cds
-        if not p.exists():
+        data = _read_cached(root / "cdsresults" / cds)
+        if data is None:
             return None
-        results.extend(json.loads(p.read_text()).get("results", []))
+        results.extend(data.get("results", []))
     return len(aggregate_cds_matches(results, direction="lm_to_em"))
