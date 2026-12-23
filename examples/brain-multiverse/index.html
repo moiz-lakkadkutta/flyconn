@@ -230,7 +230,7 @@ function render(){const s=S(),d=done(),r=s.n&&!d?at(s.n-1):null;mode();
   for(const b of c.children){const g=b.dataset.g;b.firstChild.textContent=nameOf(g);b.setAttribute('aria-pressed',g==s.view);b.lastChild.textContent=s.seen[g]?`${count(g)} of 12`:'check'}}
  const next=D.findings.find(t=>!done(t));$('go').textContent=!d?`${L?'Try guess':'Reveal brain'} ${s.n+1}`:next?(L?'Test another idea':'Next finding'):'Start over';$('all').hidden=d||s.n<(s.free?3:1);$('all').textContent=L?'Show the rest':'Reveal the rest';
  posts();$('after').hidden=!d||s.free;if(d){table();board()}
- $('plain').textContent=L&&d?`These are computer guesses about one fly’s brain, not 12 flies. ${count('none')} of 12 is not the chance that the idea is true. The mouth is drawn longer when the computer’s signal to it is stronger.`:'';$('switch').textContent=L?'I know this field':'Start with the simple story';
+ $('plain').textContent=L&&d?`These are computer guesses about one fly’s brain, not 12 flies. ${count('none')} of 12 is not the chance that the idea is true. The mouth is drawn longer when the computer pushes it harder.`:'';$('switch').textContent=L?'I know this field':'Start with the simple story';
  $('ceiling').textContent=d?`For scale: if all ${fmt(G.rest)} cells other than the sensors and relays had the best-guess sign, ${f} would hold in ${count('rest')} of 12. No lab can check that many.`:'';
  const q=r||(s.n?at(N-1):B);if(L)fly('fly',q.base_hz,q.effects[f].off_hz);
  const bare=!!(L&&s.free&&s.n<3);$('brain').toggleAttribute('hidden',bare);$('key').hidden=bare;draw(s.n&&!d?s.n-1:-1)}
