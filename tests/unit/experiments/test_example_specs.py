@@ -8,10 +8,11 @@ import pytest
 
 from flyconn.experiments.spec import load_spec
 
-SPECS = Path(__file__).resolve().parents[3] / "examples" / "specs"
+EXAMPLES = Path(__file__).resolve().parents[3] / "examples"
+SPECS = EXAMPLES / "specs"
 
 
-@pytest.mark.parametrize("path", sorted(SPECS.glob("*.yaml")), ids=lambda p: p.name)
+@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.yaml")), ids=lambda p: p.name)
 def test_example_spec_parses(path: Path):
     load_spec(path)
 

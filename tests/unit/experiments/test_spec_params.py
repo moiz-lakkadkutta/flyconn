@@ -48,6 +48,8 @@ def test_parse_params_and_sign_seed(small_store: Store):
     ("over", "match"),
     [
         ({"params": {"w_syn_mv": 0}}, "w_syn_mv"),
+        ({"params": {"w_syn_mv": float("inf")}}, "w_syn_mv must be .*got inf"),
+        ({"params": {"w_syn_mv": float("nan")}}, "w_syn_mv must be .*got nan"),
         ({"params": {"tau": 1}}, "unknown params"),
         ({"network": {"sign_policy": "sampled"}}, "sign_seed"),
         ({"network": {"sign_policy": "argmax", "sign_seed": 3}}, "only valid"),
