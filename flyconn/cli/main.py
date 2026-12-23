@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import typer
+import yaml
 
 import flyconn
 from flyconn.cli.classify import app as classify_app
 from flyconn.cli.data import app as data_app
+
+if TYPE_CHECKING:
+    from flyconn.experiments.spec import ExperimentSpec
 
 app = typer.Typer(
     name="flyconn",
@@ -23,6 +29,22 @@ def _version_callback(value: bool) -> None:
         raise typer.Exit()
 
 
+def _load_spec_or_exit(spec_path: str) -> ExperimentSpec:
+    """The spec in ``spec_path``; if it cannot be used, one line on stderr and exit code 1."""
+    from flyconn.experiments.spec import load_spec
+
+    try:
+        return load_spec(spec_path)
+    except OSError as exc:
+        why = exc.strerror or str(exc)
+    except KeyError as exc:
+        why = f"missing key {exc}"
+    except (ValueError, TypeError, AttributeError, OverflowError, yaml.YAMLError) as exc:
+        why = " ".join(str(exc).split())  # YAML errors span several lines
+    typer.echo(f"{spec_path}: {why}", err=True)
+    raise typer.Exit(code=1)
+
+
 @app.command("run")
 def run_cmd(
     spec_path: str = typer.Argument(..., help="YAML experiment spec"),
@@ -30,10 +52,9 @@ def run_cmd(
 ) -> None:
     """Run a YAML experiment or sweep (controls on by default); write Parquet + HTML report."""
     from flyconn.experiments.runner import run_experiment
-    from flyconn.experiments.spec import load_spec
     from flyconn.experiments.sweep import run_sweep
 
-    spec = load_spec(spec_path)
+    spec = _load_spec_or_exit(spec_path)
     kind = f" ({spec.sweep.kind} sweep)" if spec.sweep is not None else ""
     typer.echo(
         f"running {spec.name}{kind} on {spec.dataset}: "
