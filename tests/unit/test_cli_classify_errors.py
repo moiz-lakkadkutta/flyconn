@@ -77,6 +77,40 @@ def test_a_groups_file_of_another_shape_is_named(tmp_path, stores_open, content)
     assert "{label: [reference ids]}" in line
 
 
+@pytest.mark.parametrize(
+    "written", ["7.5", "7.0", "1e3", "720575940600000001.0", "true", "false", "null"]
+)
+def test_a_group_id_that_is_no_whole_number_is_named_as_written(tmp_path, stores_open, written):
+    groups = tmp_path / "groups.json"
+    groups.write_text(f'{{"good": [12], "odd": [7, {written}]}}')
+    line = _only_line(_run(tmp_path, "--type", "T1", "--groups", groups))
+    assert line.startswith(f"{groups}: ")
+    assert "'odd'" in line
+    assert line.replace("'", "").endswith(f" {written} is not a neuron id")
+
+
+def test_whole_group_ids_reach_the_atlas_exactly(tmp_path, stores_open, monkeypatch):
+    class ReachedError(Exception):
+        pass
+
+    seen = {}
+
+    def build_atlas(*_args, groups, **_kwargs):
+        seen.update(groups)
+        raise ReachedError
+
+    monkeypatch.setattr(compare, "build_atlas", build_atlas)
+    groups = tmp_path / "groups.json"
+    groups.write_text(
+        '{"number": [7, 720575940600000001, 999999999999999999],'
+        ' "text": ["7", "720575940600000001", "999999999999999999"]}'
+    )
+    result = _run(tmp_path, "--type", "T1", "--groups", groups)
+    assert type(result.exception) is ReachedError
+    exact = [7, 720575940600000001, 999999999999999999]
+    assert seen == {"number": exact, "text": exact}
+
+
 @pytest.mark.parametrize("role", ["query", "reference"])
 @pytest.mark.parametrize("ref", ["nope@1", "malecns", "malecns@1.0"])
 def test_a_dataset_that_cannot_be_opened_gives_the_message_of_the_library(
