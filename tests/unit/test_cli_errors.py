@@ -62,6 +62,8 @@ def test_run_with_an_unusable_spec_prints_file_name_and_load_spec_message(tmp_pa
     [
         ("name: [unclosed\n", "expected"),  # not YAML; the parser's message has several lines
         (GOOD + "trials: [3]\n", "list"),
+        (GOOD + "trials: .inf\n", "infinity"),  # OverflowError, which is not a ValueError
+        (GOOD + "controls: {sign_shuffle: .inf}\n", "infinity"),
         (GOOD + "stimulate:\n  - rate_hz: 5\n", "missing key 'select'"),
     ],
 )

@@ -39,7 +39,7 @@ def _load_spec_or_exit(spec_path: str) -> ExperimentSpec:
         why = exc.strerror or str(exc)
     except KeyError as exc:
         why = f"missing key {exc}"
-    except (ValueError, TypeError, AttributeError, yaml.YAMLError) as exc:
+    except (ValueError, TypeError, AttributeError, OverflowError, yaml.YAMLError) as exc:
         why = " ".join(str(exc).split())  # YAML errors span several lines
     typer.echo(f"{spec_path}: {why}", err=True)
     raise typer.Exit(code=1)
