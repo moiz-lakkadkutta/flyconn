@@ -1,1 +1,0 @@
-- Fixed: an experiment spec whose `duration_ms`, `rate_hz` or `params.w_syn_mv` is infinite, not a number or out of range is refused when it is loaded, with a message that names the value.

@@ -12,6 +12,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 - `flyconn run` with a missing or unusable spec file prints one line with the file name and the reason, and exits with code 1, instead of a traceback.
 - `flyconn classify run` answers a wrong `--ids` or `--groups` file (with the line number for `--ids`) and an unknown or not downloaded dataset with one plain line and exit code 1, instead of a traceback. All inputs are checked before the atlas is built.
 - `off_target_bodies` (`cached_off_target_count`) counts each EM body once; a body listed both with and without a neuron type was counted twice.
+- An experiment spec whose `duration_ms`, `rate_hz` or `params.w_syn_mv` is infinite, not a number or out of range is refused when it is loaded, with a message that names the value.
 
 ## [0.5.2] - 2026-12-23
 
