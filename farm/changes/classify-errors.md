@@ -1,0 +1,1 @@
+- Fixed: `flyconn classify run` answers a wrong `--ids` or `--groups` file (with the line number for `--ids`) and an unknown or not downloaded dataset with one plain line and exit code 1, instead of a traceback. All inputs are checked before the atlas is built.
