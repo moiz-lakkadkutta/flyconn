@@ -9,6 +9,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 
 ### Fixed
 - A NeuronBridge cache file that was cut off (for example by an interrupted download) is fetched again instead of breaking every later call; cache files are now written next to their final name and renamed when complete.
+- `flyconn run` with a missing or unusable spec file prints one line with the file name and the reason, and exits with code 1, instead of a traceback.
 
 ## [0.5.2] - 2026-12-23
 
