@@ -12,6 +12,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
@@ -243,7 +244,11 @@ def _stims(items: Any) -> list[Stimulation]:
     out: list[Stimulation] = []
     for raw in items or []:
         it = _check_keys(raw, ("select", "rate_hz"), "stimulate")
-        out.append(Stimulation(_selection(it["select"]), float(it["rate_hz"])))
+        select, rate = _selection(it["select"]), float(it["rate_hz"])
+        if not math.isfinite(rate) or rate < 0:
+            msg = f"stimulate rate_hz must be finite and >= 0, got {it['rate_hz']!r}"
+            raise ValueError(msg)
+        out.append(Stimulation(select, rate))
     return out
 
 
@@ -271,8 +276,8 @@ def _sweep(d: Any) -> Sweep | None:
             msg = "sweep rate_hz must be a non-empty list of rates"
             raise ValueError(msg)
         rates = [float(r) for r in cast("list[Any]", rates_raw)]
-        if any(r <= 0 for r in rates) or len(set(rates)) != len(rates):
-            msg = f"sweep rate_hz values must be positive and distinct, got {rates}"
+        if any(not math.isfinite(r) or r <= 0 for r in rates) or len(set(rates)) != len(rates):
+            msg = f"sweep rate_hz values must be finite, positive and distinct, got {rates}"
             raise ValueError(msg)
         return RateSweep(rates_hz=rates)
     se = dd["silence_each"]
@@ -487,6 +492,14 @@ def spec_from_dict(d: dict[str, Any]) -> ExperimentSpec:
     if trials < 1:
         msg = "trials must be >= 1"
         raise ValueError(msg)
+    duration_ms = float(d.get("duration_ms", 1000.0))
+    dt_ms = ExperimentSpec.dt_ms
+    if not math.isfinite(duration_ms) or round(duration_ms / dt_ms) < 1:
+        msg = (
+            f"duration_ms must be finite and long enough for one step of {dt_ms:g} ms, "
+            f"got {d['duration_ms']!r}"
+        )
+        raise ValueError(msg)
     sign_policy = str(net.get("sign_policy", "argmax"))
     sign_seed_raw = net.get("sign_seed")
     if sign_policy == "sampled" and sign_seed_raw is None:
@@ -501,8 +514,8 @@ def spec_from_dict(d: dict[str, Any]) -> ExperimentSpec:
         msg = f"unknown params {unknown_params}; supported: ['w_syn_mv']"
         raise ValueError(msg)
     w_raw = params_d.get("w_syn_mv")
-    if w_raw is not None and float(w_raw) <= 0:
-        msg = f"params.w_syn_mv must be > 0, got {w_raw}"
+    if w_raw is not None and not (math.isfinite(float(w_raw)) and float(w_raw) > 0):
+        msg = f"params.w_syn_mv must be finite and > 0, got {w_raw}"
         raise ValueError(msg)
     robustness = _robustness(
         d.get("robustness"),
@@ -529,7 +542,7 @@ def spec_from_dict(d: dict[str, Any]) -> ExperimentSpec:
             sign_policy,
             int(sign_seed_raw) if sign_seed_raw is not None else None,
         ),
-        duration_ms=float(d.get("duration_ms", 1000.0)),
+        duration_ms=duration_ms,
         trials=trials,
         seed=int(d.get("seed", 0)),
         device=str(d.get("device", "auto")),

@@ -1,5 +1,6 @@
 """Tests for the declarative experiment spec (YAML -> ExperimentSpec) and neuron selection."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -150,4 +151,47 @@ def test_selection_without_criteria_is_refused(select: dict[str, Any]):
     d = _minimal()
     d["readouts"][0]["select"] = select
     with pytest.raises(ValueError, match="at least one of"):
+        spec_from_dict(d)
+
+
+INF, NAN = float("inf"), float("nan")
+
+
+@pytest.mark.parametrize("value", [INF, -INF, NAN, 0, -5, 0.01])
+def test_impossible_duration_is_refused(value: float):
+    # 0.01 ms is shorter than one 0.1 ms step, so the run would have no steps
+    with pytest.raises(ValueError, match=rf"duration_ms .*got {re.escape(repr(value))}$"):
+        spec_from_dict({**_minimal(), "duration_ms": value})
+
+
+@pytest.mark.parametrize("value", [0.1, 300, "250"])
+def test_possible_duration_is_kept(value: float | str):
+    assert spec_from_dict({**_minimal(), "duration_ms": value}).duration_ms == float(value)
+
+
+@pytest.mark.parametrize("value", [INF, NAN, -5])
+@pytest.mark.parametrize("where", ["background", "perturb"])
+def test_impossible_stimulation_rate_is_refused(where: str, value: float):
+    d = _minimal()
+    entry = {"select": {"cell_type": "LB3*"}, "rate_hz": value}
+    if where == "perturb":
+        d["perturb"] = {"stimulate": [entry]}
+    else:
+        d["stimulate"] = [entry]
+    with pytest.raises(ValueError, match=rf"rate_hz .*got {value!r}$"):
+        spec_from_dict(d)
+
+
+def test_stimulation_rate_of_zero_stays_allowed():
+    d = _minimal()
+    d["stimulate"][0]["rate_hz"] = 0
+    assert spec_from_dict(d).stimulate[0].rate_hz == 0
+
+
+@pytest.mark.parametrize("value", [INF, NAN, -5, 0])
+def test_impossible_sweep_rate_is_refused(value: float):
+    d = _minimal()
+    del d["perturb"]
+    d["sweep"] = {"rate_hz": [50, value]}
+    with pytest.raises(ValueError, match=rf"rate_hz .*{float(value)!r}"):
         spec_from_dict(d)
