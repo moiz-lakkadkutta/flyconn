@@ -1,0 +1,1 @@
+- Fixed: `off_target_bodies` (`cached_off_target_count`) counts each EM body once; a body listed both with and without a neuron type was counted twice.
