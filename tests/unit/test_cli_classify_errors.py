@@ -2,6 +2,7 @@
 
 import json
 
+import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
@@ -9,14 +10,46 @@ import flyconn.compare as compare
 from flyconn.cli import classify as cli_classify
 from flyconn.cli.main import app
 from flyconn.data.store import Store
+from tests.unit.compare.conftest import _make
 
 QUERY, REFERENCE = "malecns@1.0", "flywire@783"
 
 
+BIG_IDS = [7, 720575940600000001, 999999999999999999]
+
+
+class NeuronsOnly:
+    """A dataset of which only the neuron table can be read."""
+
+    def neurons(self, columns=None, where=None):
+        return pd.DataFrame({"neuron_id": BIG_IDS, "cell_type": ["T1", "T1", None]})
+
+
 @pytest.fixture
 def stores_open(monkeypatch):
-    """Both datasets open; reading them is not part of these tests."""
-    monkeypatch.setattr(cli_classify.Store, "open", classmethod(lambda cls, ref: object()))
+    """Both datasets open; building and classifying are not part of these tests."""
+    monkeypatch.setattr(cli_classify.Store, "open", classmethod(lambda cls, ref: NeuronsOnly()))
+
+
+@pytest.fixture
+def stores(tmp_path, monkeypatch):
+    """Two small real datasets. Neurons 1 to 48 are in both; 901 and 902 only in the query."""
+    s = {
+        QUERY: _make(tmp_path, "malecns", "1.0", seed=1, perturb_type="T3"),
+        REFERENCE: _make(tmp_path, "flywire", "783", seed=2, perturb_type=None),
+    }
+    monkeypatch.setattr(cli_classify.Store, "open", classmethod(lambda cls, ref: s[ref]))
+    return s
+
+
+@pytest.fixture
+def no_atlas(monkeypatch):
+    """Refusals must come before the atlas is built."""
+
+    def build_atlas(*_args, **_kwargs):
+        raise AssertionError("the atlas was built")
+
+    monkeypatch.setattr(compare, "build_atlas", build_atlas)
 
 
 def _run(tmp_path, *extra, query=QUERY, reference=REFERENCE):
@@ -89,7 +122,8 @@ def test_a_group_id_that_is_no_whole_number_is_named_as_written(tmp_path, stores
     assert line.replace("'", "").endswith(f" {written} is not a neuron id")
 
 
-def test_whole_group_ids_reach_the_atlas_exactly(tmp_path, stores_open, monkeypatch):
+@pytest.mark.parametrize("write", [int, str])
+def test_whole_group_ids_reach_the_atlas_exactly(tmp_path, stores_open, monkeypatch, write):
     class ReachedError(Exception):
         pass
 
@@ -101,14 +135,10 @@ def test_whole_group_ids_reach_the_atlas_exactly(tmp_path, stores_open, monkeypa
 
     monkeypatch.setattr(compare, "build_atlas", build_atlas)
     groups = tmp_path / "groups.json"
-    groups.write_text(
-        '{"number": [7, 720575940600000001, 999999999999999999],'
-        ' "text": ["7", "720575940600000001", "999999999999999999"]}'
-    )
+    groups.write_text(json.dumps({"a": [write(i) for i in BIG_IDS]}))
     result = _run(tmp_path, "--type", "T1", "--groups", groups)
     assert type(result.exception) is ReachedError
-    exact = [7, 720575940600000001, 999999999999999999]
-    assert seen == {"number": exact, "text": exact}
+    assert seen == {"a": BIG_IDS}
 
 
 @pytest.mark.parametrize("role", ["query", "reference"])
@@ -145,3 +175,57 @@ def test_an_error_inside_the_classification_is_not_hidden(
     monkeypatch.setattr(compare, step, broken)
     result = _run(tmp_path, "--type", "T1")
     assert type(result.exception) is error
+
+
+def test_ids_that_are_not_in_the_query_dataset_are_named(tmp_path, stores, no_atlas):
+    ids = tmp_path / "ids.txt"
+    ids.write_text("1\n901\n5000\n")
+    line = _only_line(_run(tmp_path, "--ids", ids))
+    assert line == f"{ids}: 1 neuron id(s) not in {QUERY}: 5000"
+
+
+def test_a_long_list_of_ids_that_do_not_fit_is_cut(tmp_path, stores, no_atlas):
+    ids = tmp_path / "ids.txt"
+    ids.write_text("\n".join(str(i) for i in range(5000, 5020)))
+    line = _only_line(_run(tmp_path, "--ids", ids))
+    assert line == f"{ids}: 20 neuron id(s) not in {QUERY}: 5000, 5001, 5002, 5003, 5004, ..."
+
+
+def test_an_ids_file_without_ids_is_named(tmp_path, stores, no_atlas):
+    ids = tmp_path / "ids.txt"
+    ids.write_text("\n \n")
+    assert _only_line(_run(tmp_path, "--ids", ids)) == f"{ids}: no neuron ids"
+
+
+@pytest.mark.parametrize("cell_type", ["T99", "t1", ""])
+def test_a_type_that_no_query_neuron_has_is_named(tmp_path, stores, no_atlas, cell_type):
+    line = _only_line(_run(tmp_path, "--type", cell_type))
+    assert line == f"no neurons of type {cell_type!r} in {QUERY}"
+
+
+@pytest.mark.parametrize(
+    ("content", "why"),
+    [
+        ({"a": [1, 2], "b": [3, 2]}, "neuron 2 is in two groups, 'a' and 'b'"),
+        ({}, f"no labelled group has a neuron of {REFERENCE}"),
+        ({"a": []}, f"no labelled group has a neuron of {REFERENCE}"),
+        ({"a": [901, 5000], "b": [5001]}, f"no labelled group has a neuron of {REFERENCE}"),
+        ({"": [1, 2]}, f"no labelled group has a neuron of {REFERENCE}"),
+    ],
+)
+def test_groups_that_do_not_fit_the_reference_are_named(tmp_path, stores, no_atlas, content, why):
+    groups = tmp_path / "groups.json"
+    groups.write_text(json.dumps(content))
+    line = _only_line(_run(tmp_path, "--type", "T1", "--groups", groups))
+    assert line == f"{groups}: {why}"
+
+
+@pytest.mark.parametrize("extra", [{}, {"c": [5000]}])
+def test_groups_with_some_unknown_ids_still_run_with_the_warning(tmp_path, stores, extra):
+    # an id twice in one group, or unknown in two groups, puts no neuron in two groups
+    groups = tmp_path / "groups.json"
+    groups.write_text(json.dumps({"a": [7, 7, 8, 5000], "b": [31, 32], **extra}))
+    result = _run(tmp_path, "--type", "T1", "--groups", groups)
+    assert result.exit_code == 0, repr(result.exception)
+    assert f"warning: {1 + len(extra)} group id(s) not in {REFERENCE} were dropped" in result.stdout
+    assert set(pd.read_parquet(tmp_path / "x.parquet")["label"].dropna()) <= {"a", "b"}
