@@ -48,4 +48,4 @@ of the other rows.
 - The q-values of trial rows in plain experiments change slightly, because the family is smaller.
 - Sweep tables (`sweep.parquet`) and robustness screens are unaffected: they never pooled null
   connectomes, and their random-null p already ranks sets.
-- The published numbers this touches are listed in GOLDEN_RESULTS 6l.
+- No published number changes; GOLDEN_RESULTS 6l has the before and after.

@@ -562,6 +562,22 @@ They do raise GNG232's q from 0.003 to 0.016. With 10 trials the exact two-sided
 - **Some bins are too small for the active pool.** The visual_projection|128 bin cannot be drawn from active neurons, so LC4 has no null p.
 - **Off-route only within 3 hops.** MN11D and Tr flexor MN have no LB3 -> MN9 route within 3 hops at min_weight 1. Longer routes exist in principle.
 
+### 6l. Which published numbers the null-connectome fix touches (ADR-0013; 2026-12-23)
+
+W2 (`examples/specs/w2_malecns_lb3_silence_gng232.yaml`, 20 x 0.5 s, 2 + 2 null connectomes) was rerun with the 0.5.2 code, and both statistics were computed from the same simulated counts. The simulation reproduces 6h (203,825 stimulated spikes; sign shuffles 24.8 M and 13.4 M).
+
+| Row (MN9 readout) | Difference | q up to 0.5.1 | q from 0.5.2 | Quoted where |
+|---|---|---|---|---|
+| GNG232 silenced vs stimulated | -16.0 Hz | 9e-8 | 9e-8 | 6h: unchanged |
+| stimulated vs baseline | +30.1 Hz | 2e-8 | 2e-8 | - |
+| stimulated vs 2 rewired connectomes | +30.1 Hz | 1e-12 | **0.67** | rate quoted in 6h, q never quoted |
+| stimulated vs 2 sign-shuffled connectomes | -61.6 Hz | 1e-7 | **0.67** | spikes quoted in 6h, q never quoted |
+
+- **No number published in this file changes.** The descending and motor rows behave the same way (all null-connectome rows go to q 0.67).
+- What changes is how to read "rewiring abolishes the response" (6h): it describes 2 of 2 rewired connectomes and is not a significance statement. Two nulls cannot give p below 0.67.
+- Not affected, because they never pooled null connectomes: the sweeps (6f, 6h), the robustness screens (6j, 6k) and the "1 of 100 shuffles" count in section 3.3.
+- Reports that users generated with 0.5.1 or earlier do contain the old, far too small p-values in their `stimulated_vs_degree_preserving_rewire` and `stimulated_vs_sign_shuffle` rows.
+
 ## 7. Known inconsistencies between sources (do not "fix" tests to the wrong one)
 
 | Item | Values | Decision |

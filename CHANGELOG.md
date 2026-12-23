@@ -4,6 +4,17 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-23
+
+**Behaviour change:** p-values against null connectomes are larger (ADR-0013), and specs with unknown keys no longer run.
+
+### Fixed
+- **Misspelled spec keys are refused.** `select: {celltype: MN9}` was silently read as "every neuron". Unknown keys now raise `ValueError` at every level of an experiment spec, and so does a `select` with no criterion (e.g. a blank `cell_type:`).
+- **Null-connectome comparisons count connectomes, not trials** (ADR-0013). `stimulated_vs_degree_preserving_rewire` and `stimulated_vs_sign_shuffle` pooled the trials of all null connectomes, so p shrank with the trial count. p is now the rank of the real connectome among the null ones, with floor 2 / (R + 1): 0.33 at the default of 5. New columns `unit` and `p_floor` in `readouts.parquet`; these rows have their own Benjamini-Hochberg family and no Cohen's d. The report says when they cannot reach significance. Sweep and robustness tables are unchanged. No published number changes (GOLDEN_RESULTS 6l), but reports generated with 0.5.1 or earlier contain the old p-values.
+- **An interrupted `pull` no longer leaves a store that counts as up to date.** `provenance.json` is removed before converting and written last, and a store built from a file whose pinned checksum has since changed is rebuilt.
+- **`compare_type` no longer reports "no evidence of difference" when nothing was compared.** With no matched partner on one side (e.g. an empty cross-reference column) the verdict is "not comparable" and the statistic and p-value are NaN.
+- **Path searches that stop at the limit say so.** `find_paths` warns when it reaches `max_paths` (default 1,000,000). `path_stability` records `truncated_thresholds` and takes `max_paths`. Pathway-ranked sweeps record `paths_truncated`, and their report says the ranking is incomplete.
+
 ## [0.5.1] - 2026-12-18
 
 ### Fixed

@@ -2,6 +2,12 @@
 
 Running log so a later session can resume. Newest entry first.
 
+## 2026-12-23 — Review correctness fixes (branch fix/review-correctness, proposed 0.5.2)
+
+- Five confirmed review findings fixed, each with tests that failed first: ignored spec keys, stale store after an interrupted pull, pooled null-connectome trials (ADR-0013), a verdict from an empty cross-reference column, silent path truncation.
+- W2 rerun: no published number changes (GOLDEN_RESULTS 6l). Unit suite: 493 passed, 1 skipped (Brian2 not installed).
+- Open, confirmed by the same review but not in this branch: an in-memory robust spec can resume a stale directory; `compare_type` picks the first of several matches alphabetically and is sensitive to tie rounding; constant groups give p = 0; `q_floor` is wrong in some cases; fewer than 20 random-null sets; experiment provenance lacks the git SHA; the replicate drops `side`; the sweep report always says Mann-Whitney.
+
 ## 2026-12-18 — 0.5.1: BANC metadata re-pin (branch fix/banc-meta-repin)
 
 - Cause of heavy-validation failures since 2026-11-16 (runs 43848451451, 45166047631 and later): upstream replaced `banc_888_meta.feather` in place on 2026-11-11 (GCS generation 1794372660597213), so the pinned sha256 no longer matched.
