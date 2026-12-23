@@ -48,3 +48,7 @@ the 49 sugar sensors, and the 20 that give the most synapses to MN9 (both withou
 A type may be in both. Both groups are reported whatever they show.
 
 **Design chosen:** A + B (persona test in `2026-12-23-brain-multiverse-persona-test.md`).
+
+**Result of the two new groups (73 brains, printed by `build.py`).** The 20 types that feed MN9 most did not help any finding and lowered
+five of six. Explanation found after seeing this: in the best guess that group mostly brakes MN9 (`signs.py` prints the synapse counts), so
+restoring it lowers the mean mouth signal and leaves less effect to detect. The page says so when that group is picked.

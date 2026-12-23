@@ -1,0 +1,142 @@
+{
+ "brains": [
+  {
+   "seed": 2000,
+   "excite": 108074,
+   "brake": 58433,
+   "unknown": 193,
+   "differs": 14097,
+   "differs_unsure": 12235,
+   "had_no_best_guess": 2984,
+   "to_excite": 8290,
+   "to_brake": 5807
+  },
+  {
+   "seed": 2001,
+   "excite": 107898,
+   "brake": 58609,
+   "unknown": 193,
+   "differs": 13900,
+   "differs_unsure": 12024,
+   "had_no_best_guess": 2984,
+   "to_excite": 8084,
+   "to_brake": 5816
+  },
+  {
+   "seed": 2002,
+   "excite": 108154,
+   "brake": 58353,
+   "unknown": 193,
+   "differs": 14063,
+   "differs_unsure": 12170,
+   "had_no_best_guess": 2984,
+   "to_excite": 8326,
+   "to_brake": 5737
+  },
+  {
+   "seed": 2003,
+   "excite": 108105,
+   "brake": 58402,
+   "unknown": 193,
+   "differs": 14073,
+   "differs_unsure": 12226,
+   "had_no_best_guess": 2984,
+   "to_excite": 8309,
+   "to_brake": 5764
+  },
+  {
+   "seed": 2004,
+   "excite": 108226,
+   "brake": 58281,
+   "unknown": 193,
+   "differs": 14123,
+   "differs_unsure": 12205,
+   "had_no_best_guess": 2984,
+   "to_excite": 8386,
+   "to_brake": 5737
+  },
+  {
+   "seed": 2005,
+   "excite": 107934,
+   "brake": 58573,
+   "unknown": 193,
+   "differs": 13776,
+   "differs_unsure": 11962,
+   "had_no_best_guess": 2984,
+   "to_excite": 8053,
+   "to_brake": 5723
+  },
+  {
+   "seed": 2006,
+   "excite": 107896,
+   "brake": 58611,
+   "unknown": 193,
+   "differs": 13919,
+   "differs_unsure": 12050,
+   "had_no_best_guess": 2984,
+   "to_excite": 8111,
+   "to_brake": 5808
+  },
+  {
+   "seed": 2007,
+   "excite": 107998,
+   "brake": 58509,
+   "unknown": 193,
+   "differs": 14112,
+   "differs_unsure": 12293,
+   "had_no_best_guess": 2984,
+   "to_excite": 8276,
+   "to_brake": 5836
+  },
+  {
+   "seed": 2008,
+   "excite": 107810,
+   "brake": 58697,
+   "unknown": 193,
+   "differs": 14057,
+   "differs_unsure": 12158,
+   "had_no_best_guess": 2984,
+   "to_excite": 8157,
+   "to_brake": 5900
+  },
+  {
+   "seed": 2009,
+   "excite": 107934,
+   "brake": 58573,
+   "unknown": 193,
+   "differs": 14047,
+   "differs_unsure": 12200,
+   "had_no_best_guess": 2984,
+   "to_excite": 8195,
+   "to_brake": 5852
+  },
+  {
+   "seed": 2010,
+   "excite": 108033,
+   "brake": 58474,
+   "unknown": 193,
+   "differs": 13876,
+   "differs_unsure": 12016,
+   "had_no_best_guess": 2984,
+   "to_excite": 8181,
+   "to_brake": 5695
+  },
+  {
+   "seed": 2011,
+   "excite": 107901,
+   "brake": 58606,
+   "unknown": 193,
+   "differs": 14041,
+   "differs_unsure": 12162,
+   "had_no_best_guess": 2984,
+   "to_excite": 8186,
+   "to_brake": 5855
+  }
+ ],
+ "before_mouth_synapses": {
+  "excite": 1051,
+  "brake": 2486,
+  "unknown": 104,
+  "all_inputs": 6568
+ }
+}
