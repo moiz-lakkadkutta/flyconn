@@ -1,0 +1,22 @@
+# Brain 1 of the page (sign seed 2000, nothing checked), GNG232 silenced, as a flyconn experiment spec.
+# Other brains: change sign_seed (2000 to 2011). Other findings: change the silenced cell_type.
+# Not expressible in a spec: brains with a checked group (part drawn, part best guess); use simulate.py.
+# MaleCNS v1.0; w_syn 0.188 mV is calibrated by protocol, not validated (ADR-0009).
+name: brain_multiverse_seed2000_gng232
+dataset: malecns@1.0
+network: {min_weight: 1, sign_policy: sampled, sign_seed: 2000}
+stimulate:
+  - select: {cell_type: "LB3[cd]"}
+    rate_hz: 100
+perturb:
+  silence:
+    - select: {cell_type: "GNG232"}
+readouts:
+  - name: MN9
+    select: {cell_type: "MN9"}
+duration_ms: 300
+trials: 10
+seed: 0
+device: cpu
+dtype: float32
+controls: {degree_preserving_rewire: 0, sign_shuffle: 0, unstimulated_baseline: true}

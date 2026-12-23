@@ -138,5 +138,15 @@
   "brake": 2486,
   "unknown": 104,
   "all_inputs": 6568
+ },
+ "mn9": {
+  "left": {
+   "status": "Roughly traced",
+   "input_synapses": 6012
+  },
+  "right": {
+   "status": "RT Hard to trace",
+   "input_synapses": 556
+  }
  }
 }

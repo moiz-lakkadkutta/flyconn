@@ -60,3 +60,10 @@ field words never share a screen: "I know this field" (`index.html#field`) opens
 
 After three simulated readers stumbled over "guesses", newcomers read "versions of the model": each version sets every uncertain cell one way
 or the other. (A few cells with less than 5 % doubt change too; the field view gives the exact rule.)
+
+**After the first full playtest** (`examples/brain-multiverse/playtests/`; two simulated players). The plain version is now two predictions by
+hand, all other versions at once, then the finding that holds least often as a deliberate contrast (disclosed on its last screen), then a
+conclusion. Six findings and the group checks live in the field version only. Corrections: the explanation above ("restoring it leaves less
+effect to detect") is withdrawn, since the group next to the sensors also lowers the signal while findings agree as often or more; the
+drawing cap of 37 Hz is gone; the highest group count always carries a chance warning. The spec promised here exists for brains with nothing trusted
+(`spec-brain-1.yaml`); brains with a trusted group cannot be written as a flyconn spec.

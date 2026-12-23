@@ -2,17 +2,20 @@
 
 A brain is (seed, trusted): every neuron's sign is drawn from its transmitter probabilities with
 ``seed`` (identical to a flyconn spec with ``sign_policy: sampled, sign_seed: seed``), then the
-``trusted`` group is set back to the best guess. Finished brains are appended to
-``data/runs.jsonl`` and skipped on a rerun.
+``trusted`` group is set back to the best guess. Finished brains are appended to ``runs.jsonl``
+and skipped on a rerun, but only if the settings are the same; otherwise the script stops.
 
-  FLYCONN_CACHE=$PWD/.cache/flyconn uv run python examples/brain-multiverse/simulate.py
+  export FLYCONN_CACHE=$PWD/.cache/flyconn
+  uv run python examples/brain-multiverse/simulate.py              # the brains of the page
+  uv run python examples/brain-multiverse/simulate.py --silence GNG232 DNge080 --out my-run
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from importlib.metadata import version
 from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
@@ -40,14 +43,36 @@ TRIALS, STEPS, RATE_HZ, SEED = 10, 3000, 100.0, 0
 UNSURE = 0.05  # drawn hollow on the page: at least this chance of the other sign
 OUT = Path(__file__).resolve().parent / "data"
 G: dict[str, Any] = {}
+DEFAULT: dict[str, list[str]] = {"stimulate": SUGAR, "silence": RELAYS, "readout": ["MN9"]}
 
 
-def init() -> None:
+def settings(cfg: dict[str, list[str]]) -> dict[str, Any]:
+    """Everything a saved brain depends on, apart from its seed and trusted group."""
+    return {
+        "dataset": DATASET,
+        "input_sha256": sorted(i["sha256"] for i in Store.open(DATASET).provenance["inputs"]),
+        **cfg,
+        "rate_hz": RATE_HZ,
+        "trials": TRIALS,
+        "steps_0.1ms": STEPS,
+        "seed": SEED,
+        "w_syn_mv": default_params(DATASET).w_syn_mv,
+        "min_weight": 1,
+        "neighbour_types": N_NEIGHBOURS,
+    }
+
+
+def init(cfg: dict[str, list[str]] = DEFAULT) -> None:
     torch.set_num_threads(1)
     m = ConnectivityMatrix.from_store(Store.open(DATASET), min_weight=1)
     types = m.meta["cell_type"].fillna("").to_numpy()
-    sugar, relays = np.isin(types, SUGAR), np.isin(types, RELAYS)
-    named = ~(sugar | relays | np.isin(types, ["", "MN9"]))
+    unknown = {t for ts in cfg.values() for t in ts} - set(types)
+    if unknown:
+        msg = f"no such cell type in {DATASET}: {sorted(unknown)}"
+        raise SystemExit(msg)
+    sugar, relays = np.isin(types, cfg["stimulate"]), np.isin(types, cfg["silence"])
+    mouth = np.isin(types, cfg["readout"])
+    named = ~(sugar | relays | mouth | (types == ""))
 
     def top(synapses: np.ndarray) -> list[str]:
         """The cell types with the most synapses, ties by name."""
@@ -57,7 +82,7 @@ def init() -> None:
         return sorted(total, key=lambda t: (-total[t], t))[:N_NEIGHBOURS]
 
     after = top(np.asarray(m.weights[np.flatnonzero(sugar)].sum(axis=0)).ravel())
-    before = top(np.asarray(m.weights[:, np.flatnonzero(types == "MN9")].sum(axis=1)).ravel())
+    before = top(np.asarray(m.weights[:, np.flatnonzero(mouth)].sum(axis=1)).ravel())
     groups = {
         "none": np.zeros(m.n, dtype=bool),
         "sugar": sugar,
@@ -66,7 +91,7 @@ def init() -> None:
         "before_mouth": np.isin(types, before),
         "rest": ~(sugar | relays),
     }
-    G.update(m=m, types=types, groups=groups, after=after, before=before)
+    G.update(m=m, types=types, groups=groups, after=after, before=before, cfg=cfg)
 
 
 def ids_of(types: list[str]) -> list[int]:
@@ -83,17 +108,18 @@ def signs_for(seed: int | None, trusted: str) -> np.ndarray:
 
 def brain(seed: int | None, trusted: str) -> dict[str, Any]:
     m: ConnectivityMatrix = G["m"]
+    cfg = G["cfg"]
     signs = signs_for(seed, trusted)
     net = LIFNetwork.from_matrix(
         ConnectivityMatrix(m.neuron_ids, m.weights, signs, m.meta, m.provenance),
         default_params(DATASET),
     )
-    mouth = net.index_of(ids_of(["MN9"]))
+    mouth = net.index_of(ids_of(cfg["readout"]))
 
     def run(off: list[str]) -> tuple[np.ndarray, np.ndarray]:
         c = simulate(
             net,
-            stimulate=dict.fromkeys(ids_of(SUGAR), RATE_HZ),
+            stimulate=dict.fromkeys(ids_of(cfg["stimulate"]), RATE_HZ),
             n_steps=STEPS,
             n_trials=TRIALS,
             seed=SEED,
@@ -108,7 +134,7 @@ def brain(seed: int | None, trusted: str) -> dict[str, Any]:
     fires = counts.sum(axis=0) > 0
     flipped = signs != m.signs
     effects = {}
-    for t in RELAYS:
+    for t in cfg["silence"]:
         off, _ = run([t])
         r = compare_paired(off, base, seed=SEED)
         effects[t] = {
@@ -124,22 +150,61 @@ def brain(seed: int | None, trusted: str) -> dict[str, Any]:
         "flipped": int(flipped.sum()),
         "flipped_active": int((flipped & fires).sum()),
         "flipped_shown": {
-            t: k for t in [*SUGAR, *RELAYS] if (k := int(flipped[G["types"] == t].sum()))
+            t: k
+            for t in [*cfg["stimulate"], *cfg["silence"]]
+            if (k := int(flipped[G["types"] == t].sum()))
         },
         "effects": effects,
     }
 
 
+def summary(rows: list[dict[str, Any]]) -> None:
+    """Print, per silenced type, how many possible brains agree with the best guess."""
+    best = next((r for r in rows if r["trusted"] == "all"), None)
+    if best is None:
+        return
+    for t, ref in best["effects"].items():
+        lo, hi = ref["ci"]
+        note = "" if lo > 0 or hi < 0 else "  (no clear effect in the best guess: nothing to test)"
+        print(f"{t}: best guess {ref['diff']:+.1f} Hz ({lo:+.1f} to {hi:+.1f}){note}")
+        for g in TRUSTED:
+            es = [r["effects"][t] for r in rows if r["trusted"] == g]
+            n = sum((e["ci"][0] > 0 or e["ci"][1] < 0) and e["diff"] * ref["diff"] > 0 for e in es)
+            if es and not note:
+                print(f"    trusting {g:12} {n} of {len(es)} agree")
+
+
 def main() -> None:
-    OUT.mkdir(exist_ok=True)
-    log = OUT / "runs.jsonl"
+    ap = argparse.ArgumentParser(description="Possible brains: do findings survive sign draws?")
+    ap.add_argument("--silence", nargs="+", default=RELAYS, metavar="TYPE")
+    ap.add_argument("--stimulate", nargs="+", default=SUGAR, metavar="TYPE")
+    ap.add_argument("--readout", nargs="+", default=["MN9"], metavar="TYPE")
+    ap.add_argument("--out", type=Path, default=OUT, help="folder for runs.jsonl and meta.json")
+    ap.add_argument("--brains", type=int, help="stop after this many new brains")
+    a = ap.parse_args()
+    cfg = {"stimulate": a.stimulate, "silence": a.silence, "readout": a.readout}
+    out: Path = a.out
+    log, meta_file = out / "runs.jsonl", out / "meta.json"
     old = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    want = settings(cfg)
+    if old:
+        have = json.loads(meta_file.read_text()).get("settings", {}) if meta_file.exists() else {}
+        differ = [k for k in want if have.get(k) != want[k]]
+        if differ:
+            msg = (
+                f"{log} holds {len(old)} brains made with other settings ({', '.join(differ)}). "
+                "Nothing was run. Use --out NEW_FOLDER for these settings."
+            )
+            raise SystemExit(msg)
     done = {(r["seed"], r["trusted"]) for r in old}
     jobs = [(None, "all"), *[(s, t) for t in TRUSTED for s in SIGN_SEEDS]]
-    jobs = [j for j in jobs if j not in done]
-    if len(sys.argv) > 1:
-        jobs = jobs[: int(sys.argv[1])]  # smoke test: only the first N brains
-    init()
+    jobs = [j for j in jobs if j not in done][: a.brains]
+    if not jobs:
+        print(f"all {len(old)} brains are already in {log}; nothing to run")
+        summary(old)
+        return
+    out.mkdir(parents=True, exist_ok=True)
+    init(cfg)
     m: ConnectivityMatrix = G["m"]
     probs, _ = nt_probabilities(m.meta)
     table = sign_table()
@@ -148,6 +213,8 @@ def main() -> None:
     p_other = np.where(m.signs > 0, 1 - p_exc, p_exc)
     unsure = (m.signs == 0) | (p_other >= UNSURE)
     meta = {
+        "settings": want,
+        "packages": {p: version(p) for p in ("flyconn", "numpy", "torch")},
         "dataset": DATASET,
         "flyconn_version": flyconn.__version__,
         "neurons": m.n,
@@ -158,8 +225,8 @@ def main() -> None:
         "rate_hz": RATE_HZ,
         "seed": SEED,
         "sign_seeds": list(SIGN_SEEDS),
-        "counts": {t: int((G["types"] == t).sum()) for t in [*SUGAR, *RELAYS, "MN9"]},
-        "best_sign": {t: int(m.signs[G["types"] == t][0]) for t in [*SUGAR, *RELAYS]},
+        "counts": {t: int((G["types"] == t).sum()) for ts in cfg.values() for t in ts},
+        "best_sign": {t: int(m.signs[G["types"] == t][0]) for t in [*a.stimulate, *a.silence]},
         "groups": {k: int(v.sum()) for k, v in G["groups"].items()},
         "after_sugar_types": G["after"],
         "before_mouth_types": G["before"],
@@ -169,15 +236,17 @@ def main() -> None:
         "unsure": int(unsure.sum()),
         "store_inputs": Store.open(DATASET).provenance["inputs"],
     }
-    (OUT / "meta.json").write_text(json.dumps(meta, indent=1))
+    meta_file.write_text(json.dumps(meta, indent=1))
     G.clear()
     with (
-        ProcessPoolExecutor(min(6, len(jobs) or 1), get_context("spawn"), init) as ex,
+        ProcessPoolExecutor(min(6, len(jobs) or 1), get_context("spawn"), init, (cfg,)) as ex,
         log.open("a") as f,
     ):
         for fut in as_completed([ex.submit(brain, *j) for j in jobs]):
-            f.write(json.dumps(fut.result()) + "\n")
+            old.append(fut.result())
+            f.write(json.dumps(old[-1]) + "\n")
             f.flush()
+    summary(old)
 
 
 if __name__ == "__main__":

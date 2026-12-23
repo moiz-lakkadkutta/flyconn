@@ -44,7 +44,15 @@ def main() -> None:
         "unknown": int(onto[before & (best == 0)].sum()),
         "all_inputs": int(onto.sum()),
     }
-    out = {"brains": rows, "before_mouth_synapses": synapses}
+    types, meta = G["types"], G["m"].meta
+    mn9 = {
+        str(meta["side"].iloc[i]): {
+            "status": str(meta["status"].iloc[i]),
+            "input_synapses": int(G["m"].weights[:, i].sum()),
+        }
+        for i in np.flatnonzero(types == "MN9")
+    }
+    out = {"brains": rows, "before_mouth_synapses": synapses, "mn9": mn9}
     (OUT / "signs.json").write_text(json.dumps(out, indent=1) + "\n")
     print(synapses)
     print(rows[0], rows[7], sep="\n")
