@@ -42,7 +42,16 @@ class Store:
     @classmethod
     def open(cls, ref: str) -> Store:
         """Open the cached store for ``name@version`` (see :func:`flyconn.data.pull`)."""
-        return cls(store_dir(get_dataset(ref)))
+        spec = get_dataset(ref)
+        root = store_dir(spec)
+        if not (root / "provenance.json").exists():
+            level = "weights" if any(f.level == "weights" for f in spec.files) else "meta"
+            msg = (
+                f"{spec.ref} is not downloaded (nothing usable in {root}); "
+                f"download it with: flyconn data pull {spec.ref} --level {level}"
+            )
+            raise FileNotFoundError(msg)
+        return cls(root)
 
     @property
     def ref(self) -> str:
