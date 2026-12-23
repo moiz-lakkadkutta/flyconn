@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any, NoReturn, TypeVar, cast
 
 import typer
 
+from flyconn.data.registry import get_dataset
 from flyconn.data.store import Store
 
 app = typer.Typer(
@@ -15,10 +17,87 @@ app = typer.Typer(
 )
 
 
+T = TypeVar("T")
+
+_MAX_ID = 2**63 - 1  # neuron ids are stored as int64
+
+
+def _neuron_id(value: Any) -> int:
+    """``value`` as a neuron id; ValueError if it is not a whole number that fits an id."""
+    try:
+        number = int(value)
+    except (ValueError, TypeError, OverflowError):
+        number = None
+    if number is None or abs(number) > _MAX_ID:
+        msg = f"{value!r} is not a neuron id"
+        raise ValueError(msg)
+    return number
+
+
 def read_ids(path: Path) -> list[int]:
-    """Neuron ids from a text file, one per line; blanks skipped, duplicates removed."""
-    tokens = [t.strip() for t in Path(path).read_text().splitlines()]
-    return sorted({int(t) for t in tokens if t})
+    """Neuron ids from a text file, one per line; blanks skipped, duplicates removed.
+
+    A line that is not a neuron id raises ``ValueError`` with its line number.
+    """
+    ids: set[int] = set()
+    for n, line in enumerate(Path(path).read_text().splitlines(), start=1):
+        if token := line.strip():
+            try:
+                ids.add(_neuron_id(token))
+            except ValueError as exc:
+                msg = f"line {n}: {exc}"
+                raise ValueError(msg) from None
+    return sorted(ids)
+
+
+def read_groups(path: Path) -> dict[str, list[int]]:
+    """Reference ids per label from a JSON file; ``ValueError`` if it has another shape."""
+    text = Path(path).read_text()
+    try:
+        data: Any = json.loads(text)
+    except json.JSONDecodeError as exc:
+        msg = f"not JSON: {exc}"
+        raise ValueError(msg) from None
+    shape = "expected {label: [reference ids]}"
+    if not isinstance(data, dict):
+        raise ValueError(shape)
+    groups: dict[str, list[int]] = {}
+    for label, members in cast("dict[str, Any]", data).items():
+        if not isinstance(members, list):
+            msg = f"{shape}, but {label!r} has no list"
+            raise ValueError(msg)
+        try:
+            groups[label] = [_neuron_id(i) for i in cast("list[Any]", members)]
+        except ValueError as exc:
+            msg = f"{shape}, but in {label!r} {exc}"
+            raise ValueError(msg) from None
+    return groups
+
+
+def _refuse(why: str) -> NoReturn:
+    """One plain line on stderr, exit code 1."""
+    typer.echo(why, err=True)
+    raise typer.Exit(code=1)
+
+
+def _read_or_refuse(read: Callable[[Path], T], path: Path) -> T:
+    try:
+        return read(path)
+    except OSError as exc:
+        _refuse(f"{path}: {exc.strerror or exc}")
+    except ValueError as exc:
+        _refuse(f"{path}: {exc}")
+
+
+def _open_or_refuse(ref: str) -> Store:
+    try:
+        get_dataset(ref)
+    except (KeyError, ValueError) as exc:
+        _refuse(str(exc.args[0]))
+    try:
+        return Store.open(ref)
+    except FileNotFoundError as exc:
+        _refuse(str(exc))
 
 
 @app.command("run")
@@ -46,9 +125,12 @@ def run_cmd(
         raise typer.BadParameter("pass exactly one of --type or --ids")
     if direction not in ("both", "out", "in"):
         raise typer.BadParameter(f"--direction must be both, out or in, not {direction!r}")
-    group_map = json.loads(groups.read_text()) if groups is not None else None
+    group_map = _read_or_refuse(read_groups, groups) if groups is not None else None
+    neuron_ids = _read_or_refuse(read_ids, ids) if ids is not None else None
+    reference_store = _open_or_refuse(reference)
+    query_store = _open_or_refuse(query)
     atlas = build_atlas(
-        Store.open(reference),
+        reference_store,
         groups=group_map,
         min_weight=min_weight,
         direction=direction,  # type: ignore[arg-type]
@@ -58,10 +140,10 @@ def run_cmd(
     if dropped:
         typer.echo(f"warning: {dropped} group id(s) not in {reference} were dropped")
     res = classify(
-        Store.open(query),
+        query_store,
         atlas,
         cell_type=cell_type,
-        neuron_ids=read_ids(ids) if ids is not None else None,
+        neuron_ids=neuron_ids,
         calibration=None if uncalibrated else "default",
     )
     out.parent.mkdir(parents=True, exist_ok=True)
