@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 
 from flyconn.compare import TypeComparison, compare_type, match_types, type_profile
+from flyconn.data.convert.common import write_parquet
+from flyconn.data.schema import conform_neurons
 from flyconn.data.store import Store
 from flyconn.graph import ConnectivityMatrix
 
@@ -102,3 +104,19 @@ def test_compare_type_records_partner_vocabulary(male_female: tuple[Store, Store
         male, female, "T0", n_permutations=20, seed=0, partner_vocabulary="cell_type"
     )
     assert res.provenance["partner_vocabulary"] == "cell_type"
+
+
+def test_compare_type_with_empty_cross_reference_is_not_a_verdict(
+    male_female: tuple[Store, Store],
+):
+    male, female = male_female
+    path = male.root / "neurons.parquet"
+    df = pd.read_parquet(path)
+    df["fafb_783_cell_type"] = None
+    write_parquet(conform_neurons(df), path)
+    res = compare_type(Store(male.root), female, "T3", type_b="T3", n_permutations=50, seed=0)
+    assert res.unmatched_fraction_a == 1.0
+    assert res.verdict.startswith("not comparable")
+    assert np.isnan(res.p_value) and np.isnan(res.statistic) and np.isnan(res.z)
+    assert res.summary()["verdict"] == res.verdict
+    assert any("no matched partner" in c for c in res.caveats)

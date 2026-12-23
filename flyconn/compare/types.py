@@ -155,8 +155,13 @@ SCHLEGEL_BETWEEN_BRAIN_SD = 0.096
 BETWEEN_BRAIN_RANGE = SCHLEGEL_BETWEEN_BRAIN_EFFECT + SCHLEGEL_BETWEEN_BRAIN_SD
 
 
+NOT_COMPARABLE = "not comparable: no matched partner types on at least one side"
+
+
 def verdict_for(p_value: float, statistic: float, alpha: float = 0.05) -> str:
     """Grade: no evidence / detectable but within published between-brain range / beyond it."""
+    if np.isnan(p_value) or np.isnan(statistic):
+        return NOT_COMPARABLE
     if p_value >= alpha or statistic <= 0:
         return "no evidence of difference beyond left/right variability"
     if statistic <= BETWEEN_BRAIN_RANGE:
@@ -197,6 +202,8 @@ class TypeComparison:
 
     @property
     def z(self) -> float:
+        if np.isnan(self.statistic):
+            return float("nan")
         sd = float(self.null.std(ddof=1)) if len(self.null) > 1 else 0.0
         return float((self.statistic - self.null.mean()) / sd) if sd > 0 else 0.0
 
@@ -254,6 +261,9 @@ def compare_type(
     The statistic is cross-dataset cosine dissimilarity minus the mean
     left/right dissimilarity within each dataset; the null permutes dataset
     labels within each side.
+
+    When a side has no matched partner at all (e.g. an empty cross-reference column), there
+    is nothing to compare: the statistic and p-value are NaN and the verdict says so.
     """
     xref = _xref_column(a, b)
     if type_b is None:
@@ -309,7 +319,6 @@ def compare_type(
         msg = f"type {type_label!r}/{type_b!r} missing in one dataset"
         raise ValueError(msg)
 
-    observed = _stat(groups)
     mean_a = np.vstack([groups[("a", "left")], groups[("a", "right")]]).mean(axis=0)
     mean_b = np.vstack([groups[("b", "left")], groups[("b", "right")]]).mean(axis=0)
 
@@ -321,9 +330,11 @@ def compare_type(
             else float("nan")
         )
 
+    comparable = bool(mean_a.sum() > 0 and mean_b.sum() > 0)
+    observed = _stat(groups) if comparable else float("nan")
     rng = np.random.default_rng(seed)
-    null = np.empty(n_permutations)
-    for k in range(n_permutations):
+    null = np.full(n_permutations, np.nan)
+    for k in range(n_permutations if comparable else 0):
         perm: dict[tuple[str, str], np.ndarray] = {}
         for side in ("left", "right"):
             pool = np.vstack([groups[("a", side)], groups[("b", side)]])
@@ -332,7 +343,7 @@ def compare_type(
             perm[("a", side)] = pool[order[:na]]
             perm[("b", side)] = pool[order[na:]]
         null[k] = _stat(perm)
-    p = float((1 + (null >= observed).sum()) / (n_permutations + 1))
+    p = float((1 + (null >= observed).sum()) / (n_permutations + 1)) if comparable else float("nan")
 
     diff = pd.DataFrame({"partner_type": cols, "fraction_a": mean_a, "fraction_b": mean_b})
     diff["difference"] = diff["fraction_a"] - diff["fraction_b"]
@@ -348,6 +359,12 @@ def compare_type(
         "Left/right variability within a brain is the null (Schlegel et al. 2024); individual "
         "variability between animals is not separable from sex.",
     ]
+    if not comparable:
+        caveats.append(
+            f"There is no matched partner to compare on at least one side ({by_a} in {a.ref}, "
+            f"{by_b} in {b.ref}): this says nothing about whether the types differ. Check the "
+            "cross-reference column or pass partner_vocabulary."
+        )
     unmatched_a = float(np.mean(unmatched["a"])) if unmatched["a"] else 0.0
     unmatched_b = float(np.mean(unmatched["b"])) if unmatched["b"] else 0.0
     if max(unmatched_a, unmatched_b) > 0.05:
@@ -379,7 +396,7 @@ def compare_type(
         direction=direction,
         n_a=n_a,
         n_b=n_b,
-        cross_similarity=_cosine(mean_a, mean_b),
+        cross_similarity=_cosine(mean_a, mean_b) if comparable else float("nan"),
         within_similarity_a=within("a"),
         within_similarity_b=within("b"),
         statistic=observed,
