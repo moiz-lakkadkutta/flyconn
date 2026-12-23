@@ -71,3 +71,22 @@ I would have finished. The nearest point to quitting was the "holds it up" scree
 | "3 of 12" against "5 of 12" after "check" | Not tested (expert page not replayed). |
 | Result screen taller than the phone | Gone in the simple story. |
 | Double-tap did not skip | Double Enter now can (above). |
+
+## After the fixes
+
+Replayed once from a fresh page, same simulated persona and phone size. **READY**: the blocker is gone.
+
+1. **Double press:** quick double Enter, double Space and double click (scripted, not real touch) on all 13 steps of the
+   simple story each moved exactly one step. No question was answered for the player.
+   **Single press:** works, but presses in the first 0.4 to 0.5 s of a screen are ignored. Most buttons look faded then.
+   "Try a second idea" and "So what did we learn?" look ready and still ignore the press (timed in the page;
+   "Try a second idea" also seen twice by hand). Minor: a second press works.
+2. **Wording:** the "holds it up" sentence is gone and I was not lost there. "set differently" and "uncertain cells" are
+   replaced by plainer words. New unclear word: "pillar" ("That is one pillar"). "model" and "versions" remain, but the
+   "So we make several versions..." screen explains them better.
+3. **Guesses:** each now has a clue that leans one way without giving the answer.
+4. **Pictures:** I can tell them apart: ghost outline with "last time" (reaches less far), blue up arrow (pulls back),
+   blue equals sign (no clear change). Pictures and text agreed. The version 2 pull is small; the arrow carries it.
+5. **Small-fly labels:** readable now.
+6. **Browser Back:** still leaves the game from the middle of the story (no step-by-step Back). Progress had survived
+   reload in the first run; returning after Back was not checked separately. No console errors. Nothing else newly broken seen.
