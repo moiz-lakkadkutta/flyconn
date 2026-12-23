@@ -13,6 +13,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 - `flyconn classify run` answers a wrong `--ids` or `--groups` file (with the line number for `--ids`) and an unknown or not downloaded dataset with one plain line and exit code 1, instead of a traceback. All inputs are checked before the atlas is built.
 - `off_target_bodies` (`cached_off_target_count`) counts each EM body once; a body listed both with and without a neuron type was counted twice.
 - An experiment spec whose `duration_ms`, `rate_hz` or `params.w_syn_mv` is infinite, not a number or out of range is refused when it is loaded, with a message that names the value.
+- `flyconn classify run --groups` refuses an id written as a JSON decimal number (`7.5`, `7.0`, `1e3`) or as `true`/`false`, and names the file, the label and the value. Before, it silently used another neuron (`7.5` became 7, `true` became 1).
 
 ## [0.5.2] - 2026-12-23
 

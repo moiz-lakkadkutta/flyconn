@@ -24,12 +24,13 @@ _MAX_ID = 2**63 - 1  # neuron ids are stored as int64
 
 def _neuron_id(value: Any) -> int:
     """``value`` as a neuron id; ValueError if it is not a whole number that fits an id."""
-    try:
-        number = int(value)
-    except (ValueError, TypeError, OverflowError):
+    try:  # int() alone would turn 7.5 into 7 and True into 1
+        number = None if isinstance(value, bool | float) else int(value)
+    except (ValueError, TypeError):
         number = None
     if number is None or abs(number) > _MAX_ID:
-        msg = f"{value!r} is not a neuron id"
+        shown = repr(value) if isinstance(value, str) else json.dumps(value)
+        msg = f"{shown} is not a neuron id"
         raise ValueError(msg)
     return number
 
@@ -54,7 +55,8 @@ def read_groups(path: Path) -> dict[str, list[int]]:
     """Reference ids per label from a JSON file; ``ValueError`` if it has another shape."""
     text = Path(path).read_text()
     try:
-        data: Any = json.loads(text)
+        # decimals stay text: never a neuron id, and the message shows them as written
+        data: Any = json.loads(text, parse_float=str)
     except json.JSONDecodeError as exc:
         msg = f"not JSON: {exc}"
         raise ValueError(msg) from None
