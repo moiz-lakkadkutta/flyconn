@@ -161,4 +161,6 @@ def cached_off_target_count(
         if data is None:
             return None
         results.extend(data.get("results", []))
-    return len(aggregate_cds_matches(results, direction="lm_to_em"))
+    # The table has one row per body and neuron type; a body can appear with and without a type.
+    matches = aggregate_cds_matches(results, direction="lm_to_em")
+    return len(matches.drop_duplicates(["dataset", "version", "body_id"]))

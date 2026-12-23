@@ -153,3 +153,20 @@ def test_get_json_never_caches_an_answer_that_is_not_json(nb_cache, monkeypatch)
     with pytest.raises(ValueError):
         _get_json(CDS_PATH, DEFAULT_VERSION)
     assert [p for p in nb_cache.rglob("*") if p.is_file()] == []
+
+
+@pytest.mark.parametrize(
+    ("images", "count"),
+    [
+        ([], 0),
+        ([("hemibrain:v1.2.1:1", None), ("hemibrain:v1.2.1:1", "DNa02")], 1),
+        ([("hemibrain:v1.2.1:1", "DNa02"), ("hemibrain:v1.2.1:1", "DNa03")], 1),
+        ([("hemibrain:v1.2.1:1", None), ("hemibrain:v1.2.1:2", None)], 2),
+        ([("hemibrain:v1.2.1:1", "DNa02"), ("manc:v1.2.1:1", "DNa02")], 2),
+    ],
+)
+def test_cached_off_target_count_counts_each_body_of_a_dataset_once(nb_cache, images, count):
+    matches = [{"image": {"publishedName": n, "neuronType": t}} for n, t in images]
+    _put(nb_cache, LINE_PATH, json.dumps(LINE_META))
+    _put(nb_cache, CDS_PATH, json.dumps({"results": matches}))
+    assert cached_off_target_count("SS1") == count
