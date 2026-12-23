@@ -1,0 +1,42 @@
+# Brain Multiverse: design (one page)
+
+**Hook.** "Nobody knows this brain's exact signs. Here are 12 it could be."
+
+**Why it is true.** The wiring is measured. Whether each neuron excites or brakes is predicted from
+images, with a probability. Drawing every neuron's sign from those probabilities changes about
+11,000 of 163,523 signs per draw (MaleCNS v1.0). Each draw is one *possible sign map*.
+
+**What the player does**
+
+1. Pick a finding from the best-guess brain, e.g. "switch off GNG232 and the mouth signal falls".
+2. Bet: in how many of 12 possible brains does it survive?
+3. Flip the brains over. Each shows its mouth signal before and after, and which signs changed.
+4. Pick one group of neurons to check in the lab: sugar sensors, the 8 relay types, or everyone
+   else. The same 12 brains are dealt again with that group fixed at the best guess.
+
+**What a second go teaches.** Findings differ in how fragile they are. Checking a different group
+rescues a different number of brains, so the player learns *which* unknown matters, not only that
+something is unknown. No button repeats a result.
+
+**What a professional keeps.** A survival card: the finding, survival with every sign uncertain,
+survival after fixing each group, the seeds, the pass rule, and a flyconn spec that rebuilds any
+of the 12 brains (`sign_policy: sampled`, `sign_seed: 2000`-`2011`).
+
+**Model setup.** Same as `w2_robust_pathway_mn9_sugar.yaml` (GOLDEN_RESULTS 6k): 49 LB3c + LB3d
+neurons at 100 Hz, w_syn 0.188 mV, 10 trials x 300 ms, seed 0, readout MN9. Sign seeds 2000-2007
+are the ones 6k used, so the first eight brains must reproduce 6k's 5/8 (GNG232) and 2/8 (DNge080).
+
+**Pass rule, fixed before simulating.** flyconn's `variant_label`: the paired difference has the
+same direction as in the best-guess brain and its trial-bootstrap 95 % interval excludes 0.
+A finding is offered only if it holds that way in the best-guess brain.
+
+**What could mislead**
+
+- Samples are possible sign maps, not flies. 5 of 12 is not "42 % of flies" or a probability that
+  the finding is true.
+- Every neuron is drawn on its own, so left and right twins can disagree. Real errors probably
+  come per cell type. That makes this a harsh test for groups and a mild one for a single type.
+- Classifier probabilities are not known to be well calibrated for every type.
+- "Fixing" a group assumes the best guess for it is right. A lab check could show the opposite.
+- The 8 relay types are the hand-picked ones from flyconn-play.
+- Everything is a model prediction for one stimulus and one readout.
