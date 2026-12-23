@@ -1,0 +1,1 @@
+- Fixed: `flyconn run` with a missing or unusable spec file prints one line with the file name and the reason, and exits with code 1, instead of a traceback.
