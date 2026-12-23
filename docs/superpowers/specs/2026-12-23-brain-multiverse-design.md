@@ -4,7 +4,7 @@
 
 **Why it is true.** The wiring is measured. Whether each neuron excites or brakes is predicted from
 images, with a probability. Drawing every neuron's sign from those probabilities changes about
-11,000 of 163,523 signs per draw (MaleCNS v1.0). Each draw is one *possible sign map*.
+14,000 of 166,700 signs per draw (MaleCNS v1.0). Each draw is one *possible sign map*.
 
 **What the player does**
 
