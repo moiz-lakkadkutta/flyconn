@@ -228,7 +228,10 @@ def _group_labels(ctx: Context, sweep: SilenceEachSweep, ids: np.ndarray) -> pd.
 
 
 def _pathway_scores(ctx: Context, sweep: SilenceEachSweep) -> pd.DataFrame:
-    """Per intermediate neuron: summed strength and count of paths stimulated -> readout."""
+    """Per intermediate neuron: summed strength and count of paths stimulated -> readout.
+
+    ``attrs["truncated"]`` is true when enumeration hit its limit and the scores are partial.
+    """
     pw = sweep.pathway
     if pw is None:  # pragma: no cover - guarded by spec validation
         msg = "rank_by pathway needs a pathway section"
@@ -253,7 +256,7 @@ def _pathway_scores(ctx: Context, sweep: SilenceEachSweep) -> pd.DataFrame:
             signed[nid] = signed.get(nid, 0.0) + float(st) * float(sign)
             n_paths[nid] = n_paths.get(nid, 0) + 1
     ids = sorted(strength)
-    return pd.DataFrame(
+    out = pd.DataFrame(
         {
             "neuron_id": np.asarray(ids, dtype=np.int64),
             "path_strength": [strength[i] for i in ids],
@@ -261,6 +264,8 @@ def _pathway_scores(ctx: Context, sweep: SilenceEachSweep) -> pd.DataFrame:
             "n_paths": [n_paths[i] for i in ids],
         }
     )
+    out.attrs["truncated"] = bool(paths.attrs["truncated"])
+    return out
 
 
 def _silence_candidates(
@@ -283,8 +288,11 @@ def _silence_candidates(
         "n_neurons": ("neuron_id", "size"),
         "stimulated_rate_hz": ("rate", "sum"),
     }
+    truncated = False
     if sweep.rank_by == "pathway":
-        scores = _pathway_scores(ctx, sweep).set_index("neuron_id")
+        scored = _pathway_scores(ctx, sweep)
+        truncated = bool(scored.attrs["truncated"])
+        scores = scored.set_index("neuron_id")
         for col in ("path_strength", "signed_path_strength", "n_paths"):
             per_neuron[col] = scores[col].reindex(per_neuron["neuron_id"]).fillna(0).to_numpy()
             agg[col] = (col, "sum")
@@ -315,6 +323,7 @@ def _silence_candidates(
     groups["reason"] = np.where(
         groups["simulated"], "", np.where(eligible, "beyond max_items", skip_reason)
     )
+    groups.attrs["paths_truncated"] = truncated
     members = per_neuron.groupby("group")["neuron_id"].apply(list).to_dict()
     variants = [
         _Variant(
@@ -382,11 +391,13 @@ def run_sweep(
 
     natural: list[str] = []
     candidates: list[Candidate] = []
+    paths_truncated = False
     nc_info: dict[str, Any] = {"requested": 0, "chosen": [], "reason": "off"}
     if isinstance(sweep, SilenceEachSweep):
         if compute_natural:
             natural_df, natural_variants = _silence_candidates(ctx, sweep, stim_counts)
             natural = [v.label for v in natural_variants]
+            paths_truncated = bool(natural_df.attrs["paths_truncated"])
         else:
             natural_df, natural_variants = pd.DataFrame({"variant": pd.Series(dtype=str)}), []
         if fixed is None:
@@ -546,6 +557,7 @@ def run_sweep(
             "group_by": sweep.group_by,
             "max_items": sweep.max_items,
             "natural_selection": natural,
+            "paths_truncated": paths_truncated,
             "fixed_candidates": fixed is not None,
             "negative_controls": nc_info,
             "candidates": len(variants_df),

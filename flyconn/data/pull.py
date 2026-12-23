@@ -103,6 +103,20 @@ def _existing(store: Path) -> tuple[Level | None, str | None]:
     return (level if level in LEVELS else None), data.get("converter_version")
 
 
+def _superseded(store: Path, spec: DatasetSpec, level: Level) -> bool:
+    """True when the store records an input whose checksum is not the one pinned now.
+
+    Catches a pull interrupted between downloading a re-pinned file and converting it: every
+    later download is skipped, but the store still describes the old file.
+    """
+    prov = json.loads((store / "provenance.json").read_text())
+    used = {i["name"]: i.get("sha256") for i in prov.get("inputs", [])}
+    return any(
+        f.sha256 is not None and f.name in used and used[f.name] != f.sha256
+        for f in spec.files_for_level(level)
+    )
+
+
 def pull(
     ref: str | None = None,
     *,
@@ -115,7 +129,9 @@ def pull(
 
     Files already present and verified are skipped; conversion runs when the
     store is missing, when any file was (re)downloaded, when the stored level is
-    lower than requested, or when ``force`` is set.
+    lower than requested, when the store was built from a superseded file, or when
+    ``force`` is set. ``provenance.json`` is removed before converting and written last, so an
+    interrupted conversion leaves a store that will not open and is rebuilt by the next pull.
     """
     if spec is None:
         if ref is None:
@@ -155,9 +171,11 @@ def pull(
         or LEVELS.index(stored) < LEVELS.index(level)
         or stored_version != wanted_version
         or any(not d.skipped for d in downloads)
+        or _superseded(store, spec, level)
     )
     if needs_convert:
         store.mkdir(parents=True, exist_ok=True)
+        (store / "provenance.json").unlink(missing_ok=True)
         converter(raw, store, spec)
         prov_path = store / "provenance.json"
         prov = json.loads(prov_path.read_text())

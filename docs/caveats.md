@@ -34,8 +34,9 @@ Grows with each milestone. Seeds:
 ## Experiment and report caveats (M5)
 
 - Readout statistics compare per-trial mean rates of a readout group between conditions. Trials share the connectome and differ only in Poisson input seeds, so "n" is the number of trials, not of animals; effect sizes describe the model, not biology.
+- Comparisons with null connectomes count connectomes, not trials (ADR-0013, since 0.5.2): p is the rank of the real connectome among R null ones and cannot go below 2 / (R + 1). With the default R = 5 that is 0.33, so these rows describe an effect and never reach significance. Before 0.5.2 the trials of all null connectomes were pooled and these p-values were far too small.
 - Controls are simulated with the *same* seeds on degree-preserving rewired and sign-shuffled connectomes; a stimulated-vs-control difference shows that the specific wiring (or the specific signs) matters for the readout under this model, nothing more.
-- Benjamini-Hochberg correction is applied across all readout x comparison rows of one experiment; with few rows the correction is mild.
+- Benjamini-Hochberg correction is applied across the readout x comparison rows of one experiment, separately for trial-level and null-connectome rows; with few rows the correction is mild.
 - Sign shuffling as a null: with roughly two thirds of neurons excitatory, permuting signs across neurons breaks excitation/inhibition balance and typically produces runaway activity (seen in the W2 run: 59M spikes vs 0.6M). Treat it as a test of whether inhibitory identities matter *where they are*, not as a matched-activity null; compare readouts under the rewired control first.
 - Perturbations are all-or-none (silencing zeroes outgoing synapses; stimulation is Poisson kicks); they do not model partial knockdown, developmental compensation or neuromodulation.
 
@@ -51,6 +52,7 @@ Grows with each milestone. Seeds:
 ## Cross-dataset comparison caveats (M6)
 
 - The null model is left/right variability *within* a brain. Schlegel et al. 2024 report that connectivity between two different female brains (FlyWire vs hemibrain) is less similar than left vs right within one brain (cosine effect size 0.045 ± 0.096). A male-vs-female difference must therefore be judged against that between-individual range, not only against the L/R permutation p-value; `compare_type` grades its verdict accordingly (no evidence / detectable but within the reported between-brain range / beyond it).
+- When one side has no matched partner at all (e.g. an empty cross-reference column), `compare_type` returns the verdict "not comparable" with NaN statistics. Before 0.5.2 it said "no evidence of difference".
 - Partner types without a cross-dataset match (e.g. VNC neurons, which FlyWire's brain volume cannot contain, or unmatched types) are excluded from the profiles and their fraction is reported; a large unmatched fraction means the comparison covers only part of the type's output or input.
 - Datasets differ in synapse detection, confidence thresholds and proofreading completeness; use the same `min_weight` on both sides and expect residual technical differences.
 - Sex-specific types by definition have no counterpart; `match_types` cannot represent them, and dimorphism annotations should be consulted separately (MaleCNS `dimorphism`, FlyWire `dimorphism`).

@@ -8,6 +8,7 @@ with the remaining-distance bound. This keeps whole-CNS 3-hop searches tractable
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Sequence
 from typing import cast
 
@@ -193,6 +194,9 @@ def find_paths(
     ``weights``, ``signs`` (presynaptic sign per edge), ``path_sign`` (product; 0 if any
     sign unknown), ``strength`` (product of input fractions), ``min_weight``, ``source``,
     ``target`` and, with ``label``, ``labels``. Parameters are recorded in ``df.attrs``.
+
+    Enumeration stops at ``max_paths``: ``df.attrs["truncated"]`` is then true and a
+    ``UserWarning`` is issued, because the paths kept are the first found, not the strongest.
     """
     if max_hops < 1:
         msg = "max_hops must be >= 1"
@@ -223,6 +227,15 @@ def find_paths(
         label,
         max_paths,
     )
+    truncated = len(rows) >= max_paths
+    if truncated:
+        warnings.warn(
+            f"path search stopped at {max_paths:,} paths; the rest are missing, and the paths kept "
+            "are the first found, not the strongest. Raise min_weight, min_edge_fraction or "
+            "min_strength, lower max_hops, or raise max_paths",
+            UserWarning,
+            stacklevel=2,
+        )
     df = _frame(rows, label)
     df.attrs.update(
         {
@@ -233,7 +246,7 @@ def find_paths(
             "n_sources": len(src_idx),
             "n_targets": len(tgt_arr),
             "nodes_searched": int(on_path.sum()),
-            "truncated": len(rows) >= max_paths,
+            "truncated": truncated,
         }
     )
     return df

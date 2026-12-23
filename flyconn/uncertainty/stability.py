@@ -67,6 +67,7 @@ def path_stability(
     min_edge_fraction: float = 0.0,
     nt_model: Model = "auto",
     label: str | None = None,
+    max_paths: int = 1_000_000,
 ) -> StabilityResult:
     """Enumerate paths across synapse thresholds and score their sign stability under NT sampling.
 
@@ -74,10 +75,14 @@ def path_stability(
     ``presence``: same quantity (topology does not depend on NT draws).
     ``modal_sign`` / ``sign_stability``: most frequent path sign over ``n_samples``
     sign draws and the fraction of draws that produced it.
+
+    A threshold whose enumeration stopped at ``max_paths`` is listed in
+    ``provenance["truncated_thresholds"]``; ``threshold_presence`` is then a lower bound.
     """
     base_threshold = int(m.provenance.get("min_weight", 1))
     ths = tuple(int(t) for t in (thresholds or (base_threshold,)))
     frames: list[pd.DataFrame] = []
+    truncated: list[int] = []
     for t in ths:
         df = find_paths(
             m,
@@ -87,7 +92,10 @@ def path_stability(
             min_weight=t,
             min_edge_fraction=min_edge_fraction,
             label=label,
+            max_paths=max_paths,
         )
+        if df.attrs["truncated"]:
+            truncated.append(t)
         df = df.assign(threshold=t)
         frames.append(df)
     allp = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
@@ -137,6 +145,8 @@ def path_stability(
         "thresholds": ths,
         "max_hops": max_hops,
         "min_edge_fraction": min_edge_fraction,
+        "max_paths": max_paths,
+        "truncated_thresholds": tuple(truncated),
         "matrix": m.provenance,
     }
     return StabilityResult(paths, n_samples, ths, prov)

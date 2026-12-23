@@ -1,0 +1,167 @@
+{
+ "settings": {
+  "dataset": "malecns@1.0",
+  "input_sha256": [
+   "2177e246113e4cfbf1e7772ec37c6da1955ff22e8063d0b1f833101f99a9a3b2",
+   "95c9289220663abeb3409f3ad9e5a7f8a53f8093f5139d15502cd08da8879621",
+   "bade84c9eab431dd537ff644aaf3d203d639a819c739ecedb338e7d109064f4d",
+   "e35da783d1c686b2b58b3b87cd6a403ae43bfcfba8bff28e08ef752c1a56afc1"
+  ],
+  "stimulate": [
+   "LB3c",
+   "LB3d"
+  ],
+  "silence": [
+   "GNG232",
+   "DNge080",
+   "GNG108",
+   "GNG120",
+   "DNge059",
+   "DNge062",
+   "DNge051",
+   "DNge031"
+  ],
+  "readout": [
+   "MN9"
+  ],
+  "rate_hz": 100.0,
+  "trials": 10,
+  "steps_0.1ms": 3000,
+  "seed": 0,
+  "w_syn_mv": 0.188,
+  "min_weight": 1,
+  "neighbour_types": 20
+ },
+ "packages": {
+  "flyconn": "0.5.1",
+  "numpy": "2.5.3",
+  "torch": "2.14.0"
+ },
+ "dataset": "malecns@1.0",
+ "flyconn_version": "0.5.1",
+ "neurons": 166700,
+ "signed_neurons": 163523,
+ "w_syn_mv": 0.188,
+ "trials": 10,
+ "ms": 300.0,
+ "rate_hz": 100.0,
+ "seed": 0,
+ "sign_seeds": [
+  2000,
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010,
+  2011
+ ],
+ "counts": {
+  "LB3c": 23,
+  "LB3d": 26,
+  "GNG232": 2,
+  "DNge080": 2,
+  "GNG108": 2,
+  "GNG120": 2,
+  "DNge059": 2,
+  "DNge062": 2,
+  "DNge051": 2,
+  "DNge031": 2,
+  "MN9": 2
+ },
+ "best_sign": {
+  "LB3c": 1,
+  "LB3d": 1,
+  "GNG232": 1,
+  "DNge080": 1,
+  "GNG108": 1,
+  "GNG120": 1,
+  "DNge059": 1,
+  "DNge062": 1,
+  "DNge051": -1,
+  "DNge031": -1
+ },
+ "groups": {
+  "none": 0,
+  "sugar": 49,
+  "relays": 16,
+  "after_sugar": 51,
+  "before_mouth": 40,
+  "rest": 166635
+ },
+ "after_sugar_types": [
+  "GNG038",
+  "GNG042",
+  "ANXXX462a",
+  "GNG215",
+  "GNG175",
+  "GNG452",
+  "GNG229",
+  "GNG197",
+  "GNG132",
+  "GNG228",
+  "GNG089",
+  "GNG230",
+  "AN13B002",
+  "ANXXX462b",
+  "DNg103",
+  "DNg67",
+  "GNG254",
+  "LB3b",
+  "GNG041",
+  "GNG043"
+ ],
+ "before_mouth_types": [
+  "GNG015",
+  "GNG095",
+  "GNG117",
+  "GNG130",
+  "GNG234",
+  "GNG180",
+  "GNG184",
+  "GNG654",
+  "GNG182",
+  "GNG002",
+  "GNG281",
+  "GNG586",
+  "DNge055",
+  "GNG537",
+  "GNG027",
+  "GNG159",
+  "GNG393",
+  "DNg74_a",
+  "DNg90",
+  "GNG292"
+ ],
+ "unsure_threshold": 0.05,
+ "sure_excite": 75870,
+ "sure_brake": 19530,
+ "unsure": 71300,
+ "store_inputs": [
+  {
+   "bytes": 14483314,
+   "name": "body-annotations-male-cns-v1.0-minconf-0.5.feather",
+   "sha256": "2177e246113e4cfbf1e7772ec37c6da1955ff22e8063d0b1f833101f99a9a3b2"
+  },
+  {
+   "bytes": 43282834,
+   "name": "body-neurotransmitters-male-cns-v1.0.feather",
+   "sha256": "95c9289220663abeb3409f3ad9e5a7f8a53f8093f5139d15502cd08da8879621"
+  },
+  {
+   "bytes": 1051241946,
+   "name": "connectome-weights-male-cns-v1.0-minconf-0.5.feather",
+   "sha256": "e35da783d1c686b2b58b3b87cd6a403ae43bfcfba8bff28e08ef752c1a56afc1"
+  },
+  {
+   "bytes": 2651680218,
+   "name": "tbar-neurotransmitters-male-cns-v1.0.feather",
+   "sha256": "bade84c9eab431dd537ff644aaf3d203d639a819c739ecedb338e7d109064f4d"
+  }
+ ],
+ "packages_note": "numpy and torch versions were recorded after the runs, on the same day and machine"
+}

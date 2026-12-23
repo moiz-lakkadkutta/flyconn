@@ -190,11 +190,45 @@ class ExperimentSpec:
         return round(self.duration_ms / self.dt_ms)
 
 
-def _selection(d: Any) -> Selection:
+def _check_keys(d: Any, allowed: tuple[str, ...], where: str) -> dict[str, Any]:
+    """``d`` as a mapping whose keys are all in ``allowed``; a typo must never be ignored."""
     if not isinstance(d, dict):
-        msg = f"select must be a mapping, got {d!r}"
+        msg = f"{where} must be a mapping, got {d!r}"
         raise ValueError(msg)
     dd = cast("dict[str, Any]", d)
+    unknown = sorted(str(k) for k in dd if k not in allowed)
+    if unknown:
+        msg = f"unknown {where} key(s) {unknown}; expected some of {list(allowed)}"
+        raise ValueError(msg)
+    return dd
+
+
+_SELECT_KEYS = ("ids", "cell_type", "super_class", "cell_class", "side")
+_SPEC_KEYS = (
+    "name",
+    "dataset",
+    "network",
+    "stimulate",
+    "perturb",
+    "sweep",
+    "readouts",
+    "duration_ms",
+    "trials",
+    "seed",
+    "device",
+    "dtype",
+    "controls",
+    "report",
+    "params",
+    "robustness",
+)
+
+
+def _selection(d: Any) -> Selection:
+    dd = _check_keys(d, _SELECT_KEYS, "select")
+    if all(v is None for v in dd.values()):
+        msg = f"select needs at least one of {list(_SELECT_KEYS)}; it would match every neuron"
+        raise ValueError(msg)
     ids = dd.get("ids")
     return Selection(
         ids=[int(i) for i in ids] if ids is not None else None,
@@ -207,7 +241,8 @@ def _selection(d: Any) -> Selection:
 
 def _stims(items: Any) -> list[Stimulation]:
     out: list[Stimulation] = []
-    for it in items or []:
+    for raw in items or []:
+        it = _check_keys(raw, ("select", "rate_hz"), "stimulate")
         out.append(Stimulation(_selection(it["select"]), float(it["rate_hz"])))
     return out
 
@@ -244,7 +279,11 @@ def _sweep(d: Any) -> Sweep | None:
     if not isinstance(se, dict):
         msg = "sweep silence_each must be a mapping"
         raise ValueError(msg)
-    sed = cast("dict[str, Any]", se)
+    sed = _check_keys(
+        cast("Any", se),
+        ("select", "group_by", "max_items", "rank_by", "pathway"),
+        "sweep silence_each",
+    )
     rank_by = str(sed.get("rank_by", "activity"))
     if rank_by not in _RANK_BY:
         msg = f"sweep silence_each rank_by must be one of {_RANK_BY}, got {rank_by!r}"
@@ -262,7 +301,11 @@ def _sweep(d: Any) -> Sweep | None:
         if not isinstance(pd_raw, dict) or "readout" not in pd_raw:
             msg = "rank_by: pathway needs a 'pathway' mapping with a 'readout' group name"
             raise ValueError(msg)
-        pw = cast("dict[str, Any]", pd_raw)
+        pw = _check_keys(
+            cast("Any", pd_raw),
+            ("readout", "max_hops", "min_weight", "min_edge_fraction"),
+            "pathway",
+        )
         max_hops = int(pw.get("max_hops", 3))
         if not 2 <= max_hops <= 4:
             msg = f"pathway max_hops must be 2..4 (a relay needs at least 2 hops), got {max_hops}"
@@ -397,19 +440,27 @@ def _robustness(
 
 def spec_from_dict(d: dict[str, Any]) -> ExperimentSpec:
     """Build and validate an :class:`ExperimentSpec` from a parsed YAML mapping."""
+    _check_keys(d, _SPEC_KEYS, "experiment spec")
     for key in ("name", "dataset"):
         if key not in d:
             msg = f"experiment spec needs '{key}'"
             raise ValueError(msg)
-    readouts = [Readout(str(r["name"]), _selection(r["select"])) for r in d.get("readouts") or []]
+    readouts = [
+        Readout(str(r["name"]), _selection(r["select"]))
+        for r in (_check_keys(x, ("name", "select"), "readouts") for x in d.get("readouts") or [])
+    ]
     if not readouts:
         msg = "experiment spec needs at least one readout group"
         raise ValueError(msg)
     perturb_d = d.get("perturb")
     perturb = None
     if perturb_d:
+        _check_keys(perturb_d, ("silence", "stimulate"), "perturb")
         perturb = Perturbation(
-            silence=[Silencing(_selection(s["select"])) for s in perturb_d.get("silence") or []],
+            silence=[
+                Silencing(_selection(_check_keys(s, ("select",), "silence")["select"]))
+                for s in perturb_d.get("silence") or []
+            ],
             stimulate=_stims(perturb_d.get("stimulate")),
         )
     sweep = _sweep(d.get("sweep"))
@@ -425,16 +476,13 @@ def spec_from_dict(d: dict[str, Any]) -> ExperimentSpec:
     if isinstance(sweep, RateSweep) and not stimulate:
         msg = "a rate_hz sweep needs at least one 'stimulate' entry whose rate it varies"
         raise ValueError(msg)
-    net = d.get("network") or {}
-    ctl = d.get("controls") or {}
-    rep = d.get("report") or {}
-    unknown_report = sorted(set(rep) - {"top_neurons", "alpha", "statistics"})
-    if unknown_report:
-        msg = (
-            f"unknown report key(s) {unknown_report}; expected some of "
-            "['top_neurons', 'alpha', 'statistics']"
-        )
-        raise ValueError(msg)
+    net = _check_keys(d.get("network") or {}, ("min_weight", "sign_policy", "sign_seed"), "network")
+    ctl = _check_keys(
+        d.get("controls") or {},
+        ("degree_preserving_rewire", "sign_shuffle", "unstimulated_baseline"),
+        "controls",
+    )
+    rep = _check_keys(d.get("report") or {}, ("top_neurons", "alpha", "statistics"), "report")
     trials = int(d.get("trials", 30))
     if trials < 1:
         msg = "trials must be >= 1"

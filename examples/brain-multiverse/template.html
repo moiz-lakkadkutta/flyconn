@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brain Multiverse</title>
+<style>
+@font-face{font-family:Gabarito;src:url(data:font/woff2;base64,/*FONT*/) format("woff2");font-weight:400 700}
+:root{--bg:#d9d0f5;--ink:#2b1650;--excite:#c9330f;--brake:#2446c8;--soft:#5b4a86;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Gabarito,"Trebuchet MS",sans-serif}
+h1,h2,p,ol,ul,dl{margin:0;padding:0}
+h1{font-size:clamp(28px,3.1vw,42px);font-weight:500;line-height:1.08;text-wrap:balance}
+h2{font-size:26px;font-weight:500;line-height:1.15;text-wrap:balance}
+main,.more>div{max-width:1240px;margin:auto;padding:24px 32px}
+header{display:flex;justify-content:space-between;align-items:start;gap:12px 40px}
+header p{margin-top:6px;max-width:62ch}
+header label{display:flex;flex-direction:column;font-size:15px;flex:none}
+select{font:500 17px Gabarito,sans-serif;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:10px;min-height:44px;padding:0 8px;max-width:100%}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);gap:8px 44px;align-items:center;margin-top:10px}
+#brain{width:100%;display:block}
+.e{fill:var(--excite)}.b{fill:var(--brake)}.u{fill:none;stroke:var(--ink);stroke-width:.6}.d{stroke:var(--ink);stroke-width:1}
+.key{display:flex;flex-wrap:wrap;gap:2px 20px;justify-content:center;font-size:16px;list-style:none}
+.key li{display:flex;align-items:center;gap:7px}
+.key svg{width:15px;height:15px;flex:none;overflow:visible}
+#panel{min-height:318px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+#panel label{font-size:28px;font-weight:500;line-height:1.15}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:17px;font-variant-numeric:tabular-nums}
+.bars i{display:block;height:16px;min-width:2px;background:var(--ink);border-radius:0 8px 8px 0;transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.bars .off i{background:var(--paper);border:2px solid var(--ink);border-left-width:4px}
+.bars div{display:contents}
+.small{font-size:16px}
+.tension{font-weight:500;font-size:20px}
+button{font:500 18px Gabarito,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:30px;min-height:48px;padding:8px 22px;cursor:pointer}
+button:hover{background:var(--paper)}
+button.go{background:var(--ink);color:#fff;font-size:21px;font-weight:600;min-height:58px;padding:10px 32px}
+button.go:hover{background:#442679}
+:focus-visible{outline:4px solid var(--brake);outline-offset:3px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.checks{display:grid;gap:8px}
+.checks button{border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:6px 16px;line-height:1.2}
+.checks button[aria-pressed=true]{background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink)}
+.checks b{font-weight:600;white-space:nowrap}
+.claim{margin-top:14px}
+.beam{background:var(--ink);color:#fff;font-size:24px;font-weight:500;line-height:1.15;text-align:center;padding:12px 16px;border-radius:6px}
+#posts{list-style:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 1.6%;height:84px;align-items:end;border-bottom:4px solid var(--ink)}
+#posts li{display:flex;align-items:end;justify-content:center;font-size:16px;font-weight:600;height:100%;padding-bottom:3px;transform-origin:bottom}
+#posts .wait{height:24px;border:2px dotted var(--soft);border-bottom:0}
+#posts .holds{background:var(--ink);color:#fff}
+#posts .weakens{height:50%;background:var(--paper);border:2px solid var(--ink);border-bottom:0}
+#posts .flips{height:50%;border:2px solid var(--ink);border-bottom:0;background:repeating-linear-gradient(135deg,var(--paper) 0 7px,#b9a8ea 7px 13px)}
+#posts .silent{height:50%;border:2px dashed var(--ink);border-bottom:0}
+#posts .new{animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:scaleY(0)}}
+.flag{position:relative;height:26px;font-size:16px;font-weight:500}
+.flag span{position:absolute;top:0;white-space:nowrap}
+.flag i{position:absolute;top:-92px;height:92px;border-left:4px dashed var(--excite);margin-left:-2px}
+.tally{justify-content:start}
+.tally i{width:16px;height:18px;flex:none;border:2px solid var(--ink)}
+.tally .holds{background:var(--ink)}.tally .weakens{background:var(--paper)}.tally .silent{border-style:dashed}
+.tally .flips{background:repeating-linear-gradient(135deg,var(--paper) 0 4px,#b9a8ea 4px 8px)}
+.after{margin-top:34px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 56px;align-items:start}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:10px}
+caption{text-align:left;font-size:26px;font-weight:500;line-height:1.15;padding-bottom:6px}
+th,td{text-align:right;padding:7px 8px;font-weight:400;border-bottom:1px solid #a99bd2}
+th{font-weight:600;vertical-align:bottom}
+th:first-child,td:last-child,th:last-child{text-align:left}
+td:last-child{font-weight:500;padding-left:18px}
+td,th span{white-space:nowrap}td:last-child,tfoot td{white-space:normal}
+tr.moved td:last-child:after{content:" (changed)";font-weight:400}
+.board{list-style:none;margin-top:12px;display:grid;gap:12px}
+.board span{display:block;height:14px;background:var(--ink);border-radius:0 7px 7px 0;min-width:2px}
+.board div{background:#c4b7ea;border-radius:0 7px 7px 0;margin-top:3px}
+.more{background:var(--ink);color:#fff;margin-top:28px}
+.more>div{display:grid;grid-template-columns:1fr 1fr;gap:20px 56px}
+.more p{margin-top:8px;max-width:64ch}
+.more a{color:#ffb59f}
+.more code{font-size:15px;overflow-wrap:anywhere}
+.more button{color:#fff;border-color:#fff;margin-top:14px}
+.more button:hover{color:var(--ink)}
+.more :focus-visible{outline-color:#ffb59f}
+#story{min-height:100vh;min-height:100dvh;max-width:720px;margin:auto;padding:16px 22px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+#pic{flex:1;min-height:0;width:100%;display:grid;place-items:center}
+#pic svg{width:100%;height:min(48vh,430px);display:block}
+#say{font-size:clamp(27px,3.4vw,36px);font-weight:500;line-height:1.15;text-wrap:balance;min-height:3.45em;display:grid;place-items:center}
+#aside{font-size:18px;min-height:1.4em}
+#story .two-up{display:flex;gap:10px;width:100%;max-width:440px}#story .go{flex:1;min-width:0;padding-inline:12px}
+
+.link{border:0;min-height:44px;font-size:16px;font-weight:400;text-decoration:underline;text-underline-offset:3px;padding:4px 10px}
+.fly rect.mouth{transition:height .7s cubic-bezier(.3,.8,.3,1)}.fly .tip{transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+#fly{display:none}
+.lay #fly{display:block}.lay #fly svg{display:block;width:100%;height:290px}
+.lay .pics{display:flex;align-items:center;gap:16px}.lay .pics>*{flex:1;min-width:0}.lay .pics>#fly{flex:2}.lay:not(.end) .acts{flex-wrap:nowrap}.lay:not(.end) .go{flex:1;padding-inline:10px}
+.lay header p,.lay header label,.lay #bars,.lay #detail,.lay #checks,.lay #what,.lay #after,.lay #flag,.lay .more{display:none}
+.clue{font-size:18px;background:#fff;border-radius:12px;padding:8px 14px;text-align:left}#story .clue{text-align:center}
+[tabindex="-1"]:focus{outline:none}
+.hold #tap,.hold #tap2,.hold #pro,.hold .lay #switch,.hold .lay #go,.hold .lay #no{opacity:.35;cursor:default}#tap,#tap2,.lay #go,.lay #no{transition:opacity .15s}
+.fly text{font:600 15px Gabarito,sans-serif;fill:#2b1650;stroke:none}.lay #fly text{font-size:17px}
+#note{font-size:15px;line-height:1.35}#story.last{gap:10px}.last #pic svg{height:min(27vh,250px)}.last #say{min-height:0}
+.lay.end .stage{grid-template-columns:minmax(0,1fr)}.lay.end .stage>div:first-child{display:none}.lay.end #panel{min-height:0;align-items:center;text-align:center;padding:24px 0}.lay.end .claim{margin-top:18px}.lay.end h2{font-size:34px}.lay.end #posts{height:120px}
+.lay .after{grid-template-columns:minmax(0,640px)}
+.foot{text-align:center;margin-top:22px;order:4}
+[hidden]{display:none!important}
+@media(max-width:860px){
+main,.more>div{padding:16px 18px}
+header{flex-direction:column}header p{font-size:16px;line-height:1.3}
+header label{flex-direction:row;align-items:center;gap:8px;width:100%}select{flex:1;min-width:0}
+.stage,.after,.more>div{grid-template-columns:minmax(0,1fr)}
+main{display:flex;flex-direction:column}
+.claim{order:1;margin-top:10px}.stage{order:2;margin-top:8px;gap:8px}.after{order:3}
+.beam{font-size:19px;padding:8px 12px}#posts{height:56px}#posts li{font-size:14px}.flag i{top:-64px;height:64px}
+#panel{min-height:0;justify-content:start}#panel label{font-size:24px}
+.key{font-size:15px;gap:2px 14px}#brain{width:84%;margin:auto}
+.go{width:100%}
+th,td{padding:7px 3px;font-size:15px}th span,td span{display:block}
+body.play header{display:none}.lay .pics{gap:6px}.lay #brain{width:100%}.lay #fly svg{height:236px}.lay .foot{margin-top:8px}.lay.play:not(.end) #panel{min-height:230px}body.play:not(.end) #panel{min-height:345px}body.play:not(.end) .acts{margin-top:auto}body.play:not(.end) .acts{position:sticky;bottom:0;background:var(--bg);padding:8px 0;flex-wrap:nowrap}body.play:not(.end) .go{flex:1;padding:8px 10px}.acts button{white-space:nowrap;padding-inline:14px}
+td:last-child{padding-left:10px}
+}
+@media(max-height:700px){#pic svg{height:40vh}#story{gap:8px}}
+@media(max-width:359px){main{padding-inline:12px}th,td,th span{white-space:normal;font-size:14px;padding-inline:2px}td:last-child{padding-left:4px}}
+@media(prefers-reduced-motion:reduce){#posts .new{animation:none}.fly rect.mouth,.fly .tip{transition:none}.bars i{transition:none}}
+</style>
+</head>
+<body>
+<section id="story">
+  <div id="pic"></div>
+  <h1 id="say" tabindex="-1" aria-live="polite"></h1>
+  <p id="aside"></p>
+  <div class="two-up"><button class="go" id="tap"></button><button class="go" id="tap2" hidden></button></div>
+  <p id="note" hidden></p>
+  <button class="link" id="pro"></button>
+</section>
+<main hidden>
+<header>
+  <div><h1 id="title">Will this finding survive 12 possible brains?</h1>
+  <p>One fly brain, its wiring mapped. Which cells excite and which brake is partly a guess. These are 12 versions of that guess, not 12 flies.</p></div>
+  <label for="finding">Finding<select id="finding"></select></label>
+</header>
+<div class="stage">
+  <div>
+    <div class="pics"><div id="fly"></div><svg id="brain" viewBox="0 0 200 84" role="img"></svg></div>
+    <ul class="key" id="key"></ul>
+  </div>
+  <div id="panel">
+    <div id="bet"><label for="range" id="betText"></label><input id="range" type="range" min="0" max="12"></div>
+    <div id="told" tabindex="-1" hidden>
+      <h2 id="head"></h2>
+      <div class="bars" id="bars" style="margin:12px 0"></div>
+      <p class="small" id="detail"></p>
+    </div>
+    <p class="tension" id="tension"></p>
+    <p class="clue" id="clue" hidden></p>
+    <div class="checks" id="checks" role="group" aria-label="Choose one group to check in the lab"></div>
+    <div class="acts"><button class="go" id="go"></button><button class="go" id="no" hidden></button><button id="all">Reveal the rest</button></div>
+    <p class="small" id="what"></p>
+  </div>
+</div>
+<div class="claim">
+  <p class="beam" id="beam"></p>
+  <ol id="posts" aria-label="Brains revealed so far"></ol>
+  <div class="flag" id="flag"><i></i><span></span></div>
+  <ul class="key tally" id="tally"></ul>
+</div>
+<div class="after" id="after" hidden>
+  <table id="table"></table>
+  <div id="boardBox"><h2 id="boardHead"></h2><ol class="board" id="board"></ol></div>
+</div>
+<div class="foot"><button class="link" id="switch"></button></div>
+<p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+</main>
+<section class="more" hidden><div>
+<div><h2>What is measured, what is guessed</h2><p id="real"></p><p id="scale"></p></div>
+<div><h2>What the count does not say</h2><p>“9 of 12” is not a 75% chance that the finding is true. It only says how much the finding depends on the guessed signs. Every result is a model prediction, not a recording. With 12 brains, a difference of one or two can be chance.</p><p id="limits"></p><p id="ceiling"></p>
+<button id="csv">Download all results (CSV)</button><p class="small">Every number again: <code>uv run python examples/brain-multiverse/simulate.py</code> in the <a href="https://github.com/moiz-lakkadkutta/flyconn">flyconn repository</a>. Your own cell types: add <code>--silence TYPE --out FOLDER</code>. Brain 1 is also there as a flyconn spec, <code>spec-brain-1.yaml</code>; a spec cannot describe brains with a group set to the best guess.</p></div>
+</div></section>
+<script>
+const D=/*DATA*/;
+const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion:reduce)'),phone=matchMedia('(max-width:860px)');
+const N=D.seeds.length,B=D.best,RUN=Object.fromEntries(D.runs.map(r=>[r.trusted+r.seed,r])),fmt=x=>x.toLocaleString('en'),PER=400;
+const hz=x=>x<10?x.toFixed(1):x.toFixed(0),sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1);
+const G=D.groups,CHECKS=[['sugar',`The ${G.sugar} sugar sensors`],['after_sugar',`${G.after_sugar} cells fed most by the sensors`],['relays',`The ${G.relays} relay cells in this game`],['before_mouth',`${G.before_mouth} cells that feed the mouth most`]];
+const NAME=Object.fromEntries(CHECKS),WORD={holds:'Agrees',weakens:'No clear effect',flips:'Opposite effect',silent:'Mouth stays still'};
+const KINDS=['holds','weakens','flips','silent'];
+const fresh=()=>({bet:6,n:0,view:'none',seen:{}});let f,busy=false,skip=false,mark=-1,turn=0;
+// Two views with separate progress: lay (plain words, two ideas) and field (names, units, methods, all findings).
+let L=true,STORE={lay:{R:{},step:0,said:null,main:false},field:{R:{}}};
+const M=()=>STORE[L?'lay':'field'],S=()=>M().R[f]??=fresh();
+const KEEP='brain-multiverse-2',save=()=>{if(busy)return;M().f=f;try{sessionStorage.setItem(KEEP,JSON.stringify(STORE))}catch{}};
+try{const o=JSON.parse(sessionStorage.getItem(KEEP));if(o?.lay?.R&&o?.field?.R)STORE=o}catch{}
+const falls=t=>B.effects[t].diff<0;
+function outcome(r,t=f){const e=r.effects[t];if(e.ci[0]>0||e.ci[1]<0)return(e.diff<0)==falls(t)?'holds':'flips';return r.base_hz<D.silent_hz?'silent':'weakens'}
+const at=(i,v=S().view)=>RUN[v+D.seeds[i]],count=(v,t=f)=>D.seeds.filter(s=>outcome(RUN[v+s],t)=='holds').length;
+const done=(t=f)=>M().R[t]?.n==N;
+const first=D.findings[0],second=[...D.findings].sort((a,b)=>count('none',a)-count('none',b))[0]; // second: the finding that holds least often
+
+// Picture: one mark for every 400 neurons. Counts are to scale, positions are decoration.
+const rnd=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const inside=(x,y)=>((x-26)/22)**2+((y-42)/33)**2<1||((x-174)/22)**2+((y-42)/33)**2<1||(((x-100)/52)**2+((y-42)/39)**2<1&&((x-100)/7)**2+((y-52)/8)**2>1);
+const TOTAL=Math.round(D.neurons/PER),DOTS=(()=>{const r=rnd(5),o=[];let g=4.9;while(o.length<TOTAL){for(let i=0;i<5000&&o.length<TOTAL;i++){const x=3+r()*194,y=2+r()*80;if(inside(x,y)&&o.every(p=>(p[0]-x)**2+(p[1]-y)**2>g*g))o.push([x,y])}g*=.96}return o})();
+const SURE=(()=>{const r=rnd(9),ix=[...DOTS.keys()];for(let i=ix.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]]}const e=Math.round(D.sure_excite/PER),b=Math.round(D.sure_brake/PER);return{e:ix.slice(0,e),b:ix.slice(e,e+b),u:ix.slice(e+b)}})();
+const shape=([x,y],k,d)=>k=='b'?`<rect class="b${d?' d':''}" x="${(x-1.45).toFixed(1)}" y="${(y-1.45).toFixed(1)}" width="2.9" height="2.9"/>`:`<circle class="${k}${d?' d':''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${k=='u'?1.35:1.65}"/>`;
+function draw(i,noise){let h=SURE.e.map(k=>shape(DOTS[k],'e')).join('')+SURE.b.map(k=>shape(DOTS[k],'b')).join('');
+ if(noise!=null){const r=rnd(noise);h+=SURE.u.map(k=>shape(DOTS[k],r()<.35?'u':r()<.5?'e':'b')).join('')}
+ else if(i<0)h+=SURE.u.map(k=>shape(DOTS[k],'u')).join('');
+ else{const g=D.signs[i],r=rnd(g.seed),u=[...SURE.u];for(let a=u.length-1;a>0;a--){const b=Math.floor(r()*(a+1));[u[a],u[b]]=[u[b],u[a]]}
+  const e=Math.round(g.excite/PER)-SURE.e.length,de=Math.round(g.to_excite/PER),db=Math.round(g.to_brake/PER);h+=u.map((k,j)=>j<e?shape(DOTS[k],'e',j<de):shape(DOTS[k],'b',j-e<db)).join('')}
+ $('brain').innerHTML=h;$('brain').setAttribute('aria-label',i<0?'A brain with many undecided cells':`Possible brain ${i+1}, every cell decided`);
+ const ic=(k,d)=>`<svg viewBox="-2.3 -2.3 4.6 4.6" aria-hidden="true">${shape([0,0],k,d)}</svg>`;
+ $('key').innerHTML=`<li>${ic('e')}${L?'pushes on':'excites'}</li><li>${ic('b')}${L?'holds back':'brakes'}</li>`+(i<0?`<li>${ic('u')}${L?'not sure':'nobody is sure'}</li>`:`<li>${ic('e',1)}${L?'changed here':'not the best guess'}</li>`)}
+
+function why(r){const p=[],k=r.flipped_shown,s=(k.LB3c||0)+(k.LB3d||0);if(s)p.push(`${s} of ${G.sugar} sugar sensors brake`);
+ for(const t of D.relays)if(k[t])p.push(`${k[t]} of ${D.counts[t]} ${t} cells ${D.best_sign[t]>0?'brake':'excite'}`);
+ return`${fmt(r.flipped)} signs differ from the best guess${p.length?'. Here '+p.join(', '):''}.`}
+function verdict(r){const o=outcome(r),e=r.effects[f];
+ if(L)return o=='holds'?'the mouth pulls back here too.':o=='flips'?'the mouth reaches further!':o=='silent'?'the mouth never comes out.':'no clear change.';
+ return o=='holds'?`It holds. The signal ${e.diff<0?'falls':'rises'}.`:o=='flips'?`The opposite! The signal ${e.diff<0?'falls':'rises'}.`:o=='silent'?falls(f)?'The mouth stays still, so this brain cannot test it.':'The mouth is almost silent, and no clear rise appears.':'No clear effect here.'}
+function bars(a,b){const w=v=>v==null?0:Math.min(100,v/D.max_hz*100);
+ if(!$('bars').children.length)$('bars').innerHTML='<div><span>On</span><span><i></i></span><b></b></div><div class="off"><span></span><span><i></i></span><b></b></div>';
+ const[x,y]=$('bars').children;x.children[0].textContent=`${f} on`;y.children[0].textContent=`${f} off`;
+ x.querySelector('i').style.width=w(a)+'%';y.querySelector('i').style.width=w(b)+'%';y.querySelector('i').style.visibility=b==null?'hidden':'';
+ x.children[2].textContent=a==null?'':hz(a)+' spikes/s';y.children[2].textContent=b==null?'':hz(b)+' spikes/s'}
+function tension(){const s=S();
+ const k=D.seeds.slice(0,s.n).filter(x=>outcome(RUN['none'+x])=='holds').length,left=N-s.n,need=s.bet-k;
+ return`${k} of ${s.n} agree. `+(need<0?`More than your bet of ${s.bet}.`:need>left?`Your bet of ${s.bet} is out of reach.`:need==0?'Your bet needs every brain left to fail.':need==left?'Your bet needs every brain left to agree.':`Your bet needs exactly ${need} of the last\u00a0${left}.`)}
+
+const mode=()=>{document.body.className=(L?'lay ':'')+(L||busy||S().n?'play':'')+(done()?' end':'')};
+function render(){const s=S(),d=done(),r=s.n&&!d?at(s.n-1):null;mode();save();$('switch').textContent=L?PRO:'Start with the simple story';if(L)return lay();
+ $('title').textContent='Will this finding survive 12 possible brains?';
+ $('finding').value=f;$('beam').textContent=`Switch off ${f} and the mouth signal ${falls(f)?'falls':'rises'}`;
+ $('bet').hidden=s.n>0;$('range').value=s.bet;$('betText').textContent=s.bet==0?'I bet it holds in none':`I bet it holds in ${s.bet==N?'all 12':s.bet+' of 12'}`;$('range').setAttribute('aria-valuetext',`${s.bet} of 12`);
+ $('told').hidden=!s.n;$('bars').hidden=$('detail').hidden=d;
+ $('what').hidden=s.n>0&&s.view=='none';$('what').textContent=`${f} is the lab name of ${D.counts[f]} cells that link sugar taste to the mouth. In the best guess, switching them off takes the mouth signal from ${hz(B.base_hz)} to ${hz(B.effects[f].off_hz)} spikes per second.`;
+ if(r){$('head').textContent=`Brain ${s.n}: ${verdict(r)}`;const e=r.effects[f];bars(r.base_hz,e.off_hz);$('detail').textContent=(outcome(r)=='weakens'?`Change ${sg(e.diff)}, but the 95% range (${sg(e.ci[0])} to ${sg(e.ci[1])}) includes zero. `:'')+why(r)}
+ $('tension').hidden=!s.n;if(s.n&&!d)$('tension').textContent=tension();
+ if(d){const k=count('none'),q=D.seeds.filter(x=>outcome(RUN['none'+x])=='silent').length,c=count(s.view),x=c-k;
+  if(s.view=='none'){$('head').textContent=`${k} of 12 agree. ${k==s.bet?'You called it.':`You bet ${s.bet}.`}`;$('tension').textContent=(q?falls(f)?`${q} could not test it. `:`In ${q} the mouth is almost silent. `:'')+'Suppose a lab confirmed the best guess for one group of cells. Which group would raise the count most?'}
+  else{$('head').textContent=`${c} of 12 agree if the best guess is right for those cells. ${x>0?`${x} more than before.`:x<0?`${-x} fewer than before.`:'No gain.'}`;
+   const left=CHECKS.filter(g=>!s.seen[g[0]]).length,score=CHECKS.map(g=>count(g[0])).sort((a,b)=>b-a),top=score[0],next=score.find(v=>v<top);
+   $('tension').textContent=left?(x?'That could be chance. ':'')+'Try another group on the same 12 brains.':top<=k?'None of the four groups raises the count.':`Highest count here: ${CHECKS.filter(g=>count(g[0])==top).map(g=>g[1].replace(/^The/,'the')).join(', or ')} (${top} of 12${next==null?'':`, next best ${next}`}; ${k} with nothing set). With 12 brains and four tries, this could be chance.`}
+  if(s.view!='none'){const m=v=>hz(D.seeds.reduce((a,x)=>a+RUN[v+x].base_hz,0)/N),less=D.findings.filter(t=>count('before_mouth',t)<count('none',t)).length;$('what').textContent=`Average mouth signal with ${f} on: ${m('none')} with nothing set, ${m(s.view)} with this group at its best guess. `+(s.view=='before_mouth'?`Fewer brains agree for ${less} of the ${D.findings.length} findings. We do not know why. At the best guess these cells mostly brake the mouth (${fmt(D.mouth_syn.brake)} braking synapses, ${fmt(D.mouth_syn.excite)} exciting), but a quieter mouth alone does not explain it: the cells fed most by the sensors lower it too (to ${m('after_sugar')}), and there findings agree as often or more.`:'')}}
+ const c=$('checks');$('clue').hidden=true;c.hidden=!d;if(d){if(!c.children.length)for(const[g]of CHECKS){const b=document.createElement('button');b.dataset.g=g;b.innerHTML='<span></span><b></b>';b.onclick=()=>check(g);c.append(b)}
+  for(const b of c.children){const g=b.dataset.g;b.firstChild.textContent=NAME[g];b.setAttribute('aria-pressed',g==s.view);b.lastChild.textContent=s.seen[g]?`${count(g)} of 12`:'try'}}
+ const next=D.findings.find(t=>!done(t));$('go').textContent=!d?`Reveal brain ${s.n+1}`:next?'Next finding':'Start over';$('all').hidden=d||!s.n;$('no').hidden=true;
+ posts();$('after').hidden=!d;if(d){table();board()}
+ $('ceiling').textContent=d?`For scale: if all ${fmt(G.rest)} cells other than the sensors and relays had the best-guess sign, ${f} would hold in ${count('rest')} of 12. No lab can check that many.`:'';
+ $('brain').removeAttribute('hidden');$('key').hidden=false;draw(s.n&&!d?s.n-1:-1)}
+
+// Plain view: predict two versions by hand (one in the story), then most-or-not, then all the rest at once.
+const PRO='I know this field (brain science)',YES=['It pulls back','It does not'],MOST=['Most will','Most will not'];
+const pull=t=>B.base_hz-B.effects[t].off_hz;
+function lay(){const s=S(),d=done(),k=D.seeds.slice(0,s.n).filter(x=>outcome(RUN['none'+x])=='holds').length,one=f==first,r=s.n?at(s.n-1,'none'):null,said=ok=>ok?'You called it. ':'Not what you said. ',ask2=one&&s.n==1,v2=at(1,'none'),v1=at(0,'none');
+ $('title').textContent='How many versions agree?';$('beam').textContent=`${one?'Idea 1: without these two cells':'Idea 2: without these two other cells'}, the mouth pulls back`;
+ $('bet').hidden=$('all').hidden=true;$('told').hidden=$('tension').hidden=false;$('no').hidden=d||busy;
+ let h,t,b=MOST,c='';
+ if(d){const u=D.seeds.filter(x=>outcome(RUN['none'+x])=='weakens').length;h=`${k>6?'':'Only '}${k} of 12 versions agree.`;t=said(s.most==(k>6))+(k>6?'In most versions, the mouth pulls back.':u>6?'In most versions, we see no clear change.':'In most versions, the mouth does not pull back.');b=[one?'Try a second idea':'So what did we learn?']}
+ else if(busy){h=`Version ${s.n}`;t=`${k} of ${s.n} agree`;b=['Skip ahead']}
+ else if(!s.n){h='A new idea, two other cells.';t='The brain we started with pulls its mouth back without these two as well. Will most of the 12 versions do the same?';c=`Clue: this pull is only about ${Math.round(pull(f)/pull(first)*10)==5?'half':Math.round(pull(f)/pull(first)*100)+'% '} as big as the first one, so it may be easier to lose.`}
+ else if(ask2){h=`Version 2 reaches ${v2.base_hz>v1.base_hz?'further':'less far'} than version 1.`;t='Now the two cells go off. If the mouth pulls back, version 2 agrees with our idea and becomes a pillar.';b=YES;c='Clue: a mouth that reaches further has more room to pull back.'}
+ else{h=`Version ${s.n}: ${verdict(r)}`;t=said(s.ok)+(outcome(r)=='holds'?'That is one pillar. ':'')+`Now the other ${N-s.n} versions. Will most of all 12 agree?`;c=`Clue: so far ${k} of ${s.n} agrees, and so did the brain we started with.`}
+ $('head').textContent=h;$('tension').textContent=t;$('clue').textContent=c;$('clue').hidden=!c;$('go').textContent=b[0];$('no').textContent=b[1]||'';
+ if(ask2)fly('fly',v2.base_hz,null,{ref:v1.base_hz,label:'version 1'});else{const q=r||B;fly('fly',q.base_hz,q.effects[f].off_hz,{clear:!r||!['weakens','silent'].includes(outcome(r))})}
+ const bare=one&&s.n<2;$('brain').toggleAttribute('hidden',bare);$('key').hidden=bare;draw(s.n&&!d?s.n-1:-1);posts()}
+function answer(yes){const s=S();hold();if(f==first&&s.n==1){s.ok=(outcome(at(1,'none'))=='holds')==yes;s.n=2;mark=1;render();mark=-1;$('live').textContent=$('head').textContent+' '+$('tension').textContent;$('told').focus({preventScroll:true});return}s.most=yes;return rest(260)}
+function posts(){const s=S(),o=D.seeds.slice(0,s.n).map((_,i)=>[i,outcome(at(i))]),H=o.filter(x=>x[1]=='holds'),Q=KINDS.slice(1).flatMap(k=>o.filter(x=>x[1]==k));
+ const li=([i,k])=>`<li class="${k}${i==mark?' new':''}" aria-label="${L?'Version':'Brain'} ${i+1}: ${L?PLAIN[k]:WORD[k]}">${L?'':i+1}</li>`;
+ $('posts').innerHTML=H.map(li).join('')+'<li class="wait" aria-hidden="true"></li>'.repeat(N-s.n)+Q.map(li).join('');
+ const p=s.bet/N*100,q=$('flag').querySelector('span');$('flag').querySelector('i').style.left=p+'%';q.textContent=`Your bet: ${s.bet}`;q.style.left=p+'%';q.style.transform=`translateX(${s.bet<2?0:s.bet>10?-100:-50}%)`;
+ $('tally').innerHTML=KINDS.map(k=>[k,o.filter(x=>x[1]==k).length]).filter(x=>!L||x[1]).map(([k,c])=>`<li><i class="${k}"></i>${L?PLAIN[k]:WORD[k]} ${c}</li>`).join('')}
+const PLAIN={holds:'pulls back',weakens:'no clear change',flips:'reaches further',silent:'mouth never comes out'};
+function table(){const v=S().view;$('table').innerHTML=`<caption>All 12 brains${v=='none'?'':', '+NAME[v].replace(/^The/,'the')+' at the best guess'}</caption><thead><tr><th>Brain</th><th>${f} on</th><th>${f} off</th><th>Change <span>(95% range)</span></th><th>Result</th></tr></thead><tbody>`+D.seeds.map((_,i)=>{const r=at(i),e=r.effects[f],o=outcome(r);return`<tr${v!='none'&&o!=outcome(at(i,'none'))?' class="moved"':''}><td style="text-align:left">${i+1}</td><td>${hz(r.base_hz)}</td><td>${hz(e.off_hz)}</td><td>${sg(e.diff)} <span>(${sg(e.ci[0])} to ${sg(e.ci[1])})</span></td><td>${WORD[o]}</td></tr>`}).join('')+`</tbody><tfoot><tr><td colspan="5" style="text-align:left;font-weight:400;padding-left:8px;border:0">Mouth signal in spikes per second, mean of ${D.trials} runs. “Agrees”: same direction as the best guess, and the 95% range leaves out zero. “Mouth stays still”: below ${D.silent_hz} per second and no clear effect.</td></tr></tfoot>`}
+const S_=t=>M().R[t];
+function board(){const p=D.findings.filter(t=>done(t)).sort((a,b)=>count('none',b)-count('none',a));$('boardHead').textContent=p.length==D.findings.length?'All six, sturdiest first':`Findings you tested: ${p.length} of ${D.findings.length}`;
+ $('board').innerHTML=p.map(t=>`<li>${t} off, signal ${falls(t)?'falls':'rises'}: ${count('none',t)} of 12. You bet ${S_(t).bet}.<div><span style="width:${count('none',t)/N*100}%"></span></div></li>`).join('')}
+
+const wait=ms=>new Promise(r=>{if(skip||still.matches)return r();const t0=performance.now(),id=setInterval(()=>{if(skip||performance.now()-t0>=ms){clearInterval(id);r()}},30)});
+async function reveal(){const s=S(),me=++turn,i=s.n,r=at(i,'none');busy=true;skip=false;mode();if(!i&&phone.matches)scrollTo(0,0);$('go').textContent='Skip ahead';$('no').hidden=true;
+ $('bet').hidden=$('what').hidden=true;$('told').hidden=$('bars').hidden=$('detail').hidden=false;$('all').hidden=false;$('head').textContent=L?`Version ${i+1}: setting the uncertain cells`:`Brain ${i+1} is settling`;$('tension').hidden=true;if(L)fly('fly',0,null);$('detail').textContent='The uncertain cells pick a side.';bars(null,null);
+ for(let k=0;k<7;k++){if(!skip&&!still.matches)draw(-1,i*50+k);await wait(110);if(me!=turn)return}
+ draw(i);bars(r.base_hz,null);if(L)fly('fly',r.base_hz,null);$('head').textContent=L?`Version ${i+1}: now the two cells go off`:`Brain ${i+1}: switching off ${f}`;$('detail').textContent=why(r);await wait(900);if(me!=turn)return;
+ s.n++;mark=i;busy=false;render();mark=-1;$('live').textContent=(done()?'':$('head').textContent+' ')+$('tension').textContent;if(done())finish()}
+function finish(){$('live').textContent=$('head').textContent;$('told').focus({preventScroll:true});scrollTo({top:0,behavior:still.matches?'auto':'smooth'})}
+async function rest(ms=170){const s=S(),me=++turn;busy=true;skip=false;while(s.n<N){mark=s.n;s.n++;if(s.n<N){render();await wait(ms);if(me!=turn)return}}busy=false;if(L)hold();render();mark=-1;finish()}
+function check(g){const s=S();if(busy)return;s.view=s.view==g?'none':g;s.seen[g]=1;render();$('live').textContent=$('head').textContent+' '+$('tension').textContent}
+// Plain view: every new set of buttons is faded and inactive for a moment, and a question takes the focus itself.
+// So the press that opens a question can never answer it, by key, mouse or touch.
+let ready=0,holding;
+function hold(){ready=performance.now()+HOLD;document.documentElement.classList.add('hold');clearTimeout(holding);holding=setTimeout(()=>document.documentElement.classList.remove('hold'),HOLD)}
+const HOLD=500,early=()=>performance.now()<ready;
+addEventListener('keydown',e=>{if(e.repeat&&(e.key=='Enter'||e.key==' ')&&e.target.closest('button'))e.preventDefault()});
+function go(t){turn++;busy=false;f=t;render()}
+$('no').onclick=()=>{if(L&&!early()&&!busy)answer(false)};
+const up=()=>scrollTo({top:0,behavior:still.matches?'auto':'smooth'});
+$('go').onclick=()=>{if(L&&early())return;if(busy){skip=true;return}
+ if(L){if(!done())return answer(true);hold();if(f==first){go(second);up();$('told').focus({preventScroll:true});return}STORE.lay.main=false;STORE.lay.step=STORY.length-1;show();$('say').focus({preventScroll:true});return}
+ if(!done())return reveal();let t=D.findings.find(t=>!done(t));if(!t){STORE.field.R={};t=first}go(t);up();$('range').focus({preventScroll:true})};
+$('all').onclick=()=>rest();
+$('range').oninput=e=>{S().bet=+e.target.value;render()};
+$('finding').onchange=e=>go(e.target.value);
+$('csv').onclick=()=>{const c=D.settings,q=[`# Brain Multiverse, model predictions. Dataset ${c.dataset}; flyconn ${D.packages.flyconn}, numpy ${D.packages.numpy}, torch ${D.packages.torch}`,
+ `# Stimulus: ${c.stimulate.join(' + ')} (${G.sugar} neurons) at ${c.rate_hz} Hz; readout: mean of ${c.readout.join(' + ')}; ${c.trials} runs of ${D.ms} ms; trial seed ${c.seed}; w_syn ${c.w_syn_mv} mV (calibrated by protocol; not validated); min_weight ${c.min_weight}`,
+ '# Rule: Agrees = same direction as the best guess and the 95% range leaves out zero. Mouth stays still = signal on below '+D.silent_hz+' Hz and no clear effect. Not scored = no clear effect in the best guess itself',
+ `# group sugar: ${c.stimulate.join(' ')}`,`# group relays: ${c.silence.join(' ')}`,`# group after_sugar: ${D.after_types.join(' ')}`,`# group before_mouth: ${D.before_types.join(' ')}`,'# group rest: every neuron outside sugar and relays',
+ 'cell_type_switched_off,group_at_best_guess,brain,sign_seed,signal_on_hz,signal_off_hz,change_hz,ci95_low,ci95_high,result,signs_differing'];
+ for(const t of D.relays)for(const r of[B,...D.runs]){const e=r.effects[t];q.push([t,r.seed==null?'all (best guess)':r.trusted,r.seed==null?'best guess':D.seeds.indexOf(r.seed)+1,r.seed??'',r.base_hz,e.off_hz,e.diff,...e.ci,!D.findings.includes(t)?'Not scored':r.seed==null?'reference':WORD[outcome(r,t)],r.flipped].join(','))}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([q.join('\n')+'\n'],{type:'text/csv'}));a.download='brain-multiverse.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+D.findings.forEach((t,i)=>{const o=document.createElement('option');o.value=t;o.textContent=`${i+1} of ${D.findings.length}: ${t}`;$('finding').append(o)});
+$('real').textContent=`Measured: the wiring of ${fmt(D.neurons)} neurons in one male fly (MaleCNS v1.0). Guessed: whether each cell excites or brakes, from its predicted transmitter. Each brain draws every sign from those odds. The model then drives all ${G.sugar} sugar sensors at ${D.rate_hz} Hz and reads the ${D.counts.MN9} mouth motor neurons (MN9) over ${D.trials} runs of ${D.ms} ms, before and after switching a cell type off. The right MN9 is hard to trace (${fmt(D.mn9.right.input_synapses)} input synapses against ${fmt(D.mn9.left.input_synapses)} on the left), so this average leans on the left cell’s inputs. The model’s synapse strength (${D.settings.w_syn_mv} mV) is calibrated by protocol, not validated.`;
+$('scale').textContent=`One mark stands for ${PER} neurons. The numbers are to scale, the positions are decoration. Hollow means at least a ${D.unsure_threshold*100}% chance of the other sign, or no best guess: ${fmt(D.unsure)} neurons. ${fmt(D.no_best)} of the signs that differ had no best guess at all; ${D.unsigned} neurons stay without a sign in every brain.`;
+$('limits').textContent=`Each cell is drawn on its own, so a cell and its twin can disagree. Real mistakes probably hit whole types. The relay cells were picked by hand; the two groups next to the sensors and the mouth are the 20 types with the most synapses there, chosen by rule before they were simulated, after an earlier round showed that a catch-all group was always best or tied. Setting a group “to the best guess” does not make it true, and the odds themselves may be poorly calibrated. Brain 1 is simply the first seed (2000), and no seed was dropped. The rule for “agrees” was written before these simulations, but results of the first eight seeds were already known for GNG232 and DNge080. It ignores size: a small clear change counts like a large one. ${D.dropped} They are in the download.`;
+
+// The fly. Its mouth is as long as the simulated signal is strong; the dashed line marks the length before the cells went off.
+const reach=v=>v<D.silent_hz?0:8+v*1.7,TOP=106; // no cap: the largest signal in the data still fits
+// opt.clear: the change is a clear one, so it gets an arrow; otherwise a "no clear change" sign. opt.ref: compare with another mouth instead.
+function fly(id,on,off,opt={}){const el=$(id);if(!el.querySelector('.fly')){el.innerHTML=`<svg class="fly" viewBox="-14 0 236 236" role="img"><g class="sugar" stroke="#2b1650" stroke-width="2.5" stroke-linejoin="round"><path d="M100 176l15 6v13l-15 6l-15-6v-13z" fill="#fff"/><path d="M85 182l15 6l15-6M100 188v13" fill="none"/><text x="122" y="199">sugar</text></g>
+ <rect class="mouth" x="91" y="${TOP}" width="18" rx="6" fill="#a58fe0" stroke="#2b1650" stroke-width="3"/><g class="tip"><ellipse cx="100" cy="0" rx="15" ry="6" fill="#a58fe0" stroke="#2b1650" stroke-width="3"/></g>
+ <g class="was"><rect class="ghost" x="91" width="18" fill="none" stroke="#2b1650" stroke-width="2" stroke-dasharray="4 4"/><path class="line" d="M60 0H140" stroke="#2b1650" stroke-width="3" stroke-dasharray="6 4"/><text x="146" y="6"></text></g><g class="move" fill="none" stroke="#2446c8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></g>
+ <g transform="translate(22 0) scale(.78)"><g fill="#fff" fill-opacity=".55" stroke="#2b1650" stroke-width="2"><ellipse cx="46" cy="34" rx="44" ry="17" transform="rotate(28 46 34)"/><ellipse cx="154" cy="34" rx="44" ry="17" transform="rotate(-28 154 34)"/></g><path d="M86 34L76 14M114 34L124 14" stroke="#2b1650" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="82" rx="64" ry="54" fill="#fff" stroke="#2b1650" stroke-width="3"/><ellipse cx="38" cy="78" rx="25" ry="37" fill="#c9330f" stroke="#2b1650" stroke-width="3"/><ellipse cx="162" cy="78" rx="25" ry="37" fill="#c9330f" stroke="#2b1650" stroke-width="3"/>
+ <g transform="translate(66 60) scale(.34)" fill="#8f7cc9">${DOTS.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3"/>`).join('')}</g><g class="two" stroke="#2b1650" stroke-width="2"></g></g></svg>`}
+ const q=c=>el.querySelector(c),v=off==null?on:off,h=on==null?0:reach(v),was=opt.ref??(off==null?null:on),w=was==null?0:reach(was),line=w>0;
+ q('.mouth').style.height=h+'px';q('.tip').style.transform=`translateY(${TOP+h}px)`;
+ q('.was').style.display=line?'':'none';q('.was .line').setAttribute('transform',`translate(0 ${TOP+w})`);q('.was text').setAttribute('transform',`translate(0 ${TOP+w})`);q('.was text').textContent=opt.label||'before';
+ q('.ghost').setAttribute('y',TOP+Math.min(h,w));q('.ghost').setAttribute('height',Math.max(0,w-h));
+ const y0=TOP+w,y1=TOP+h,a=y1<y0?1:-1;q('.move').innerHTML=!line||off==null?'':opt.clear===false?`<path d="M26 ${y0-5}h20M26 ${y0+5}h20" stroke-width="5"/>`:Math.abs(y1-y0)<5?'':`<path d="M40 ${y0-a*2}V${y1}M${30} ${y1+a*Math.min(10,Math.abs(y1-y0)*.6)}L40 ${y1}L50 ${y1+a*Math.min(10,Math.abs(y1-y0)*.6)}"/>`;
+ q('.sugar').style.display=on==null?'none':'';q('.two').innerHTML=on==null?'':[91,109].map(x=>off==null?`<circle cx="${x}" cy="88" r="6" fill="#ffd84d"/>`:`<path d="M${x-6} 82l12 12M${x+6} 82l-12 12" stroke-width="4"/>`).join('');
+ q('svg').setAttribute('aria-label',on==null?'A cartoon fly with its brain visible':off==null?`The fly reaches its mouth towards sugar${opt.ref==null?'':', a dashed line marks '+opt.label}`:`The fly with two brain cells switched off. ${opt.clear===false?'No clear change.':h<w?'The mouth has pulled back from the dashed line.':'The mouth reaches past the dashed line.'}`)}
+const CELLS=`<svg viewBox="0 0 330 200" role="img" aria-label="Three brain cells: one pushes, one holds back, one is unknown"><g stroke="#2b1650" stroke-width="4" stroke-linecap="round" fill="none"><path d="M55 112V150M165 112V150M275 112V150"/></g><circle cx="55" cy="75" r="38" fill="#c9330f" stroke="#2b1650" stroke-width="4"/><path d="M55 95V57M39 72L55 55L71 72" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="129" y="39" width="72" height="72" rx="6" fill="#2446c8" stroke="#2b1650" stroke-width="4"/><path d="M146 75H184" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="275" cy="75" r="38" fill="none" stroke="#2b1650" stroke-width="4" stroke-dasharray="9 7"/><g font-family="Gabarito,sans-serif" font-weight="600" fill="#2b1650" text-anchor="middle"><text x="275" y="92" font-size="48">?</text><g font-size="20"><text x="55" y="176">pushes</text><text x="165" y="176">holds back</text><text x="275" y="176">not sure</text></g></g></svg>`;
+const e0=B.effects[first],g1=RUN['none'+D.seeds[0]];
+const EITHER=`<svg viewBox="0 0 330 200" role="img" aria-label="An uncertain cell becomes a pushing cell in some versions and a holding-back cell in others"><g stroke="#2b1650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="58" cy="100" r="38" stroke-dasharray="9 7"/><path d="M108 84L180 52M168 48L181 51L175 64M108 116L180 148M175 136L181 149L168 152"/></g><circle cx="222" cy="46" r="32" fill="#c9330f" stroke="#2b1650" stroke-width="4"/><path d="M222 62V31M208 44L222 30L236 44" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="191" y="123" width="62" height="62" rx="6" fill="#2446c8" stroke="#2b1650" stroke-width="4"/><path d="M206 154H238" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g font-family="Gabarito,sans-serif" font-weight="600" fill="#2b1650"><text x="58" y="117" font-size="48" text-anchor="middle">?</text><g font-size="17"><text x="263" y="52">pushes</text><text x="263" y="152">holds</text><text x="263" y="171">back</text></g></g></svg>`;
+const SCORE=()=>`<svg viewBox="0 0 330 190" role="img" aria-label="Idea 1: ${count('none',first)} of 12 versions agree. Idea 2: ${count('none',second)} of 12"><g font-family="Gabarito,sans-serif" font-weight="600" font-size="19" fill="#2b1650">${[first,second].map((t,r)=>{const k=count('none',t),y=r*95;return`<text x="3" y="${y+20}">Idea ${r+1}: ${k} of 12 versions agree</text>`+D.seeds.map((_,i)=>`<rect x="${3+i*27.2}" y="${y+(i<k?31:52)}" width="21" height="${i<k?44:23}" fill="${i<k?'#2b1650':'#fff'}" stroke="#2b1650" stroke-width="2.5"/>`).join('')}).join('')}</g></svg>`;
+const STORY=[
+ [()=>fly('pic',null),'Scientists mapped a fly’s brain and built a computer model of it. Can we trust it?','A model we can trust could show us how brains work.','Give it some sugar'],
+ [()=>fly('pic',B.base_hz,null),'The model tastes sugar and reaches out its mouth.','','Switch off two brain cells'],
+ [()=>fly('pic',B.base_hz,e0.off_hz),'Without those two cells, the mouth pulls back. Our idea: they matter.','The dashed line shows how far it reached before.','But there is a catch'],
+ [()=>{$('pic').innerHTML=CELLS},'Some brain cells push others on, some hold them back. For many, we are not sure which.','','So what can we do?'],
+ [()=>{$('pic').innerHTML=EITHER},'So we make several versions of the computer brain. In each, the cells we are not sure about get a different mix.','','Give version 1 some sugar'],
+ [()=>{fly('pic',null);const me=turn;setTimeout(()=>{if(me==turn&&STORE.lay.step==5&&L)fly('pic',g1.base_hz,null,{ref:B.base_hz,label:'last time'})},still.matches?0:350)},'Version 1 reaches less far. We switch off the same two cells again. What happens?','Clue: last time, the mouth pulled back.',...YES],
+ [()=>fly('pic',g1.base_hz,g1.effects[first].off_hz,{clear:outcome(g1,first)!='weakens'}),'This time, no clear change. So was our idea wrong?','','Test more versions'],
+ [()=>{$('pic').innerHTML=SCORE()},'Both ideas looked right at first. Only the first one works in most versions.','Next, a scientist could test it in real flies, and find out what the unsure cells really do.','Start over']];
+function tell(){const n=STORE.lay.step,[p,a,b,c,d]=STORY[n],end=n==STORY.length-1;p();$('say').textContent=a;$('aside').textContent=n==6?(STORE.lay.said?'You called it.':'You thought it would pull back.'):b;$('aside').className=n==5?'clue':'';$('tap').textContent=c;$('tap2').hidden=!d;$('tap2').textContent=d||'';
+ $('story').className=end?'last':'';$('note').hidden=!end;$('note').textContent=end?`These are 12 versions of one computer model, made from one fly’s brain, not 12 flies. ${count('none',first)} of 12 is not the chance that the idea is true. Version 1 was simply the first one we made. We picked idea 2, out of six, because the fewest versions agree with it.`:'';$('pro').textContent=end?'See all six ideas, with names and numbers':PRO;save()}
+function show(){turn++;busy=false;const story=L&&!STORE.lay.main;$('story').hidden=!story;document.querySelector('main').hidden=story;document.querySelector('.more').hidden=story;scrollTo(0,0);
+ f=[...D.findings].includes(M().f)?M().f:first;if(story){f=first;document.body.className='';if($('pic').firstChild&&STORE.lay.step==0)$('pic').innerHTML='';tell()}else render()}
+function tap(yes){const l=STORE.lay;if(early())return;hold();
+ if(l.step==STORY.length-1){STORE.lay={R:{},step:0,said:null,main:false};show();return $('tap').focus({preventScroll:true})}
+ if(l.step==5)l.said=(outcome(g1,first)=='holds')==yes;
+ if(l.step<6){l.step++;tell();return $(l.step==5?'say':'tap').focus({preventScroll:true})}
+ l.R[first]={...fresh(),n:1};l.f=first;l.main=true;show();$('told').focus({preventScroll:true})}
+$('tap').onclick=()=>tap(true);$('tap2').onclick=()=>tap(false);
+$('pro').onclick=()=>{if(!early())location.hash='field'};
+$('switch').onclick=()=>{if(!L||!early())location.hash=L?'field':''};
+const route=()=>{L=location.hash!='#field';show()};onhashchange=route;route();
+</script>
+</body>
+</html>

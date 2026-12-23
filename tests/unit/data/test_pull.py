@@ -13,7 +13,7 @@ import pytest
 
 from flyconn.data.download import sha256_file
 from flyconn.data.pull import PullResult, pull
-from flyconn.data.registry import FileSpec, get_dataset
+from flyconn.data.registry import DatasetSpec, FileSpec, get_dataset
 from flyconn.data.store import Store
 
 
@@ -129,3 +129,41 @@ def test_hemibrain_and_manc_have_converters_and_pinned_files(
     assert meta == meta_files
     assert weights - meta == weights_only
     assert all(f.sha256 and f.bytes for f in spec.files)
+
+
+def test_interrupted_conversion_is_not_up_to_date(
+    local_malecns: DatasetSpec, monkeypatch: pytest.MonkeyPatch
+):
+    import flyconn.data.pull as pull_mod
+
+    first = pull(spec=local_malecns, level="meta")
+    real = pull_mod.CONVERTERS["malecns"]
+
+    def dies(raw: Path, out: Path, spec: DatasetSpec) -> dict[str, object]:
+        (out / "neurons.parquet").write_bytes(b"half written")
+        raise KeyboardInterrupt
+
+    monkeypatch.setitem(pull_mod.CONVERTERS, "malecns", dies)
+    with pytest.raises(KeyboardInterrupt):
+        pull(spec=local_malecns, level="meta", force=True)
+    with pytest.raises(FileNotFoundError):  # the half-written store must not open
+        Store(first.store_dir)
+
+    monkeypatch.setitem(pull_mod.CONVERTERS, "malecns", real)
+    again = pull(spec=local_malecns, level="meta")
+    assert again.converted is True
+    assert len(Store(again.store_dir).neurons()) == 4
+
+
+def test_store_built_from_a_superseded_file_is_rebuilt(local_malecns: DatasetSpec):
+    # Interrupted after the new raw file landed but before conversion: every download is
+    # skipped next time, yet the store still describes the old file.
+    first = pull(spec=local_malecns, level="meta")
+    prov_path = first.store_dir / "provenance.json"
+    prov = json.loads(prov_path.read_text())
+    prov["inputs"][0]["sha256"] = "0" * 64
+    prov_path.write_text(json.dumps(prov))
+    again = pull(spec=local_malecns, level="meta")
+    assert all(d.skipped for d in again.downloads)
+    assert again.converted is True
+    assert pull(spec=local_malecns, level="meta").converted is False

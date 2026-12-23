@@ -9,6 +9,7 @@ import pytest
 from flyconn.data.store import Store
 from flyconn.experiments.runner import ExperimentResult, run_experiment
 from flyconn.experiments.spec import spec_from_dict
+from flyconn.experiments.stats import benjamini_hochberg
 
 
 def _spec(store: Store, **over: object) -> dict[str, object]:
@@ -117,3 +118,20 @@ def test_runner_provenance_carries_spec_hash_seeds_and_versions(small_store: Sto
     assert prov["label"] == "model prediction"
     with pytest.raises(FileExistsError):
         run_experiment(spec, out_dir=tmp_path / "out", store=small_store)
+
+
+def test_null_connectome_rows_count_connectomes(small_store: Store, tmp_path: Path):
+    spec = spec_from_dict(_spec(small_store, trials=20))
+    r = run_experiment(spec, out_dir=tmp_path / "out", store=small_store).readouts
+    null = r[r["comparison"].str.contains("rewire|shuffle")]
+    trial = r[~r["comparison"].str.contains("rewire|shuffle")]
+    assert set(null["unit"]) == {"connectome"} and set(trial["unit"]) == {"trial"}
+    rewire = null[null["comparison"] == "stimulated_vs_degree_preserving_rewire"]
+    assert (rewire["n_control"] == 2).all()
+    assert (rewire["p_value"] >= 2 / 3 - 1e-12).all()  # floor with 2 null connectomes
+    assert not null["significant"].any()
+    # separate BH families: the coarse connectome p-values leave the trial q-values alone
+    q = benjamini_hochberg(trial["p_value"].to_numpy())
+    assert trial["q_value"].to_numpy() == pytest.approx(q)
+    html = (tmp_path / "out" / "report.html").read_text()
+    assert "null connectomes, not trials" in html

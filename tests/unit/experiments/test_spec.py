@@ -1,11 +1,18 @@
 """Tests for the declarative experiment spec (YAML -> ExperimentSpec) and neuron selection."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from flyconn.data.store import Store
-from flyconn.experiments.spec import ExperimentSpec, Selection, load_spec, resolve_selection
+from flyconn.experiments.spec import (
+    ExperimentSpec,
+    Selection,
+    load_spec,
+    resolve_selection,
+    spec_from_dict,
+)
 
 YAML = """
 name: activate_motor_probe
@@ -84,3 +91,63 @@ def test_resolve_selection_by_ids_type_glob_and_class(small_store: Store):
         resolve_selection(Selection(ids=[999]), neurons)
     with pytest.raises(ValueError, match="empty"):
         resolve_selection(Selection(cell_type="ZZZ*"), neurons)
+
+
+def _minimal() -> dict[str, Any]:
+    return {
+        "name": "x",
+        "dataset": "malecns@1.0",
+        "stimulate": [{"select": {"cell_type": "LB3*"}, "rate_hz": 100}],
+        "perturb": {"silence": [{"select": {"cell_type": "GNG232"}}]},
+        "network": {"min_weight": 1},
+        "controls": {"sign_shuffle": 1},
+        "readouts": [{"name": "MN9", "select": {"cell_type": "MN9"}}],
+    }
+
+
+@pytest.mark.parametrize(
+    ("path", "key"),
+    [
+        ((), "duration"),
+        (("stimulate", 0), "rate"),
+        (("stimulate", 0, "select"), "celltype"),
+        (("perturb",), "silenced"),
+        (("perturb", "silence", 0), "rate_hz"),
+        (("perturb", "silence", 0, "select"), "type"),
+        (("network",), "min_weigth"),
+        (("controls",), "sign_shuffles"),
+        (("readouts", 0), "label"),
+        (("readouts", 0, "select"), "celltype"),
+    ],
+)
+def test_unknown_keys_are_refused_everywhere(path: tuple[str | int, ...], key: str):
+    spec_from_dict(_minimal())
+    d = _minimal()
+    node: Any = d
+    for step in path:
+        node = node[step]
+    node[key] = 1
+    with pytest.raises(ValueError, match=f"unknown .*{key}"):
+        spec_from_dict(d)
+
+
+@pytest.mark.parametrize("extra", ["silence_each", "pathway"])
+def test_unknown_sweep_keys_are_refused(extra: str):
+    d = _minimal()
+    del d["perturb"]
+    pathway: dict[str, Any] = {"readout": "MN9"}
+    se: dict[str, Any] = {"rank_by": "pathway", "pathway": pathway}
+    d["sweep"] = {"silence_each": se}
+    spec_from_dict(d)
+    (se if extra == "silence_each" else pathway)["max_item"] = 3
+    with pytest.raises(ValueError, match=r"unknown .*max_item"):
+        spec_from_dict(d)
+
+
+@pytest.mark.parametrize("select", [{}, {"cell_type": None}])
+def test_selection_without_criteria_is_refused(select: dict[str, Any]):
+    # `cell_type:` left blank in YAML parses as None and used to match every neuron
+    d = _minimal()
+    d["readouts"][0]["select"] = select
+    with pytest.raises(ValueError, match="at least one of"):
+        spec_from_dict(d)
