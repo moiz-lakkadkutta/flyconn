@@ -4,6 +4,9 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 
 ## [Unreleased]
 
+### Changed
+- Opening a dataset that was never downloaded (`Store.open`) says so and names the `flyconn data pull` command that downloads it.
+
 ### Fixed
 - A NeuronBridge cache file that was cut off (for example by an interrupted download) is fetched again instead of breaking every later call; cache files are now written next to their final name and renamed when complete.
 

@@ -1,1 +1,0 @@
-- Changed: opening a dataset that was never downloaded (`Store.open`) says so and names the `flyconn data pull` command that downloads it.
