@@ -14,6 +14,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 - `off_target_bodies` (`cached_off_target_count`) counts each EM body once; a body listed both with and without a neuron type was counted twice.
 - An experiment spec whose `duration_ms`, `rate_hz` or `params.w_syn_mv` is infinite, not a number or out of range is refused when it is loaded, with a message that names the value.
 - `flyconn classify run --groups` refuses an id written as a JSON decimal number (`7.5`, `7.0`, `1e3`) or as `true`/`false`, and names the file, the label and the value. Before, it silently used another neuron (`7.5` became 7, `true` became 1).
+- `flyconn classify run` checks before the long run that the inputs fit the datasets: ids or a `--type` that the query dataset does not have, a neuron in two groups, and groups without a single reference neuron each give one plain line and exit code 1. Groups with only some unknown ids still run with the warning.
 
 ## [0.5.2] - 2026-12-23
 
