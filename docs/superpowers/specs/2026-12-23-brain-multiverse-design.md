@@ -53,7 +53,10 @@ A type may be in both. Both groups are reported whatever they show.
 five of six. Explanation found after seeing this: in the best guess that group mostly brakes MN9 (`signs.py` prints the synapse counts), so
 restoring it lowers the mean mouth signal and leaves less effect to detect. The page says so when that group is picked.
 
-**Opening for first-time players.** Six taps tell the story with a cartoon fly; its mouth length follows the simulated MN9 rate (capped at 37 Hz),
+**Opening for first-time players.** Seven taps tell the story with a cartoon fly; its mouth length follows the simulated MN9 rate (capped at 37 Hz),
 and the dashed line is the rate before silencing. The twist is real, not staged: it is the first sign seed (2000), where GNG232 has no
-clear effect. The first round has no bet; the dot picture arrives at guess 3, bets and lab checks with idea 2. Plain words and
+clear effect. The first round asks for a prediction before each version instead of a bet; the dot picture arrives at guess 3, bets and lab checks with idea 2. Plain words and
 field words never share a screen: "I know this field" (`index.html#field`) opens the version with names, units and methods.
+
+After three simulated readers stumbled over "guesses", newcomers read "versions of the model": each version sets every uncertain cell one way
+or the other. (A few cells with less than 5 % doubt change too; the field view gives the exact rule.)

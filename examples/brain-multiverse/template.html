@@ -84,7 +84,8 @@ tr.moved td:last-child:after{content:" (changed)";font-weight:400}
 #pic svg{width:100%;height:min(48vh,430px);display:block}
 #say{font-size:clamp(27px,3.4vw,36px);font-weight:500;line-height:1.15;text-wrap:balance;min-height:3.45em;display:grid;place-items:center}
 #aside{font-size:18px;min-height:1.4em}
-#story .go{width:100%;max-width:420px}
+#story .two-up{display:flex;gap:10px;width:100%;max-width:440px}#story .go{flex:1;min-width:0;padding-inline:12px}
+.free .acts{flex-wrap:wrap!important}.free #all{border:0;text-decoration:underline;text-underline-offset:3px;font-weight:400;font-size:16px;min-height:44px;width:100%}
 .link{border:0;min-height:44px;font-size:16px;font-weight:400;text-decoration:underline;text-underline-offset:3px;padding:4px 10px}
 .fly rect.mouth{transition:height .7s cubic-bezier(.3,.8,.3,1)}.fly .tip{transition:transform .7s cubic-bezier(.3,.8,.3,1)}
 #fly{display:none}
@@ -109,6 +110,7 @@ th,td{padding:7px 3px;font-size:15px}th span,td span{display:block}
 body.play header{display:none}.lay .pics{gap:6px}.lay #brain{width:100%}.lay #fly svg{height:190px}.lay .foot{margin-top:8px}.lay.play:not(.end) #panel{min-height:230px}body.play:not(.end) #panel{min-height:345px}body.play:not(.end) .acts{margin-top:auto}body.play:not(.end) .acts{position:sticky;bottom:0;background:var(--bg);padding:8px 0;flex-wrap:nowrap}body.play:not(.end) .go{flex:1;padding:8px 10px}.acts button{white-space:nowrap;padding-inline:14px}
 td:last-child{padding-left:10px}
 }
+@media(max-height:700px){#pic svg{height:40vh}#story{gap:8px}}
 @media(max-width:359px){main{padding-inline:12px}th,td,th span{white-space:normal;font-size:14px;padding-inline:2px}td:last-child{padding-left:4px}}
 @media(prefers-reduced-motion:reduce){#posts .new{animation:none}.fly rect.mouth,.fly .tip{transition:none}.bars i{transition:none}}
 </style>
@@ -118,7 +120,7 @@ td:last-child{padding-left:10px}
   <div id="pic"></div>
   <h1 id="say" aria-live="polite"></h1>
   <p id="aside"></p>
-  <button class="go" id="tap"></button>
+  <div class="two-up"><button class="go" id="tap"></button><button class="go" id="tap2" hidden></button></div>
   <button class="link" id="pro">I know this field</button>
 </section>
 <main hidden>
@@ -141,7 +143,7 @@ td:last-child{padding-left:10px}
     </div>
     <p class="tension" id="tension"></p>
     <div class="checks" id="checks" role="group" aria-label="Choose one group to check in the lab"></div>
-    <div class="acts"><button class="go" id="go"></button><button id="all">Reveal the rest</button></div>
+    <div class="acts"><button class="go" id="go"></button><button class="go" id="no" hidden></button><button id="all">Reveal the rest</button></div>
     <p class="small" id="what"></p>
   </div>
 </div>
@@ -194,7 +196,7 @@ function draw(i,noise){let h=SURE.e.map(k=>shape(DOTS[k],'e')).join('')+SURE.b.m
   const e=Math.round(g.excite/PER)-SURE.e.length,de=Math.round(g.to_excite/PER),db=Math.round(g.to_brake/PER);h+=u.map((k,j)=>j<e?shape(DOTS[k],'e',j<de):shape(DOTS[k],'b',j-e<db)).join('')}
  $('brain').innerHTML=h;$('brain').setAttribute('aria-label',i<0?'A brain with many undecided cells':`Possible brain ${i+1}, every cell decided`);
  const ic=(k,d)=>`<svg viewBox="-2.3 -2.3 4.6 4.6" aria-hidden="true">${shape([0,0],k,d)}</svg>`;
- $('key').innerHTML=`<li>${ic('e')}${L?'pushes on':'excites'}</li><li>${ic('b')}${L?'holds back':'brakes'}</li>`+(i<0?`<li>${ic('u')}nobody is sure</li>`:`<li>${ic('e',1)}${L?'guessed differently':'not the best guess'}</li>`)}
+ $('key').innerHTML=`<li>${ic('e')}${L?'pushes on':'excites'}</li><li>${ic('b')}${L?'holds back':'brakes'}</li>`+(i<0?`<li>${ic('u')}${L?'not certain':'nobody is sure'}</li>`:`<li>${ic('e',1)}${L?'set differently':'not the best guess'}</li>`)}
 
 function why(r){const p=[],k=r.flipped_shown,s=(k.LB3c||0)+(k.LB3d||0);if(s)p.push(`${s} of ${G.sugar} sugar sensors brake`);
  for(const t of D.relays)if(k[t])p.push(`${k[t]} of ${D.counts[t]} ${t} cells ${D.best_sign[t]>0?'brake':'excite'}`);
@@ -207,35 +209,35 @@ function bars(a,b){const w=v=>v==null?0:Math.min(100,v/D.max_hz*100);
  const[x,y]=$('bars').children;x.children[0].textContent=`${f} on`;y.children[0].textContent=`${f} off`;
  x.querySelector('i').style.width=w(a)+'%';y.querySelector('i').style.width=w(b)+'%';y.querySelector('i').style.visibility=b==null?'hidden':'';
  x.children[2].textContent=a==null?'':hz(a)+' spikes/s';y.children[2].textContent=b==null?'':hz(b)+' spikes/s'}
-function tension(){const s=S();if(s.free)return s.n==1?'A guess with the same result holds the idea up. This one does not.':s.n==2?'This one holds the idea up.':s.n==3?'New: each dot is a group of brain cells. Ringed dots are guessed differently this time.':`${D.seeds.slice(0,s.n).filter(x=>outcome(RUN['none'+x])=='holds').length} of ${s.n} guesses hold the idea up.`;
+function tension(){const s=S();if(s.free)return(s.n>1?s.last?'You called it. ':'Not what you said. ':'')+(s.n==1?'A version with the same result holds the idea up. This one does not. What will version 2 do?':s.n==2?'This one holds the idea up. What will version 3 do?':s.n==3?'New: each dot is a group of brain cells. Ringed dots are set differently this time. And version 4?':`${D.seeds.slice(0,s.n).filter(x=>outcome(RUN['none'+x])=='holds').length} of ${s.n} versions hold the idea up. What will version ${s.n+1} do?`);
  const k=D.seeds.slice(0,s.n).filter(x=>outcome(RUN['none'+x])=='holds').length,left=N-s.n,need=s.bet-k;
  return`${k} of ${s.n} agree. `+(need<0?`More than your bet of ${s.bet}.`:need>left?`Your bet of ${s.bet} is out of reach.`:need==0?'Your bet needs every brain left to fail.':need==left?'Your bet needs every brain left to agree.':`Your bet needs exactly ${need} of the last\u00a0${left}.`)}
 
-const mode=()=>{document.body.className=(L?'lay ':'')+(busy||S().n?'play':'')+(done()?' end':'')};
+const mode=()=>{document.body.className=(L?'lay ':'')+(S().free?'free ':'')+(busy||S().n?'play':'')+(done()?' end':'')};
 function render(){const s=S(),d=done(),r=s.n&&!d?at(s.n-1):null;mode();
  $('title').textContent=L?'Can we trust this idea?':'Will this finding survive 12 possible brains?';
  $('finding').value=f;$('beam').textContent=L?`Idea ${idea(f)}: without these two cells, the mouth reaches ${far(falls(f))}`:`Switch off ${f} and the mouth signal ${falls(f)?'falls':'rises'}`;
- $('bet').hidden=s.n>0;$('range').value=s.bet;$('betText').textContent=L?`I bet ${s.bet==0?'no guess':s.bet==N?'all 12 guesses':`${s.bet} of 12 guesses`} will agree`:s.bet==0?'I bet it holds in none':`I bet it holds in ${s.bet==N?'all 12':s.bet+' of 12'}`;$('range').setAttribute('aria-valuetext',`${s.bet} of 12`);
+ $('bet').hidden=s.n>0;$('range').value=s.bet;$('betText').textContent=L?`I bet ${s.bet==0?'no version':s.bet==N?'all 12 versions':`${s.bet} of 12 versions`} will agree`:s.bet==0?'I bet it holds in none':`I bet it holds in ${s.bet==N?'all 12':s.bet+' of 12'}`;$('range').setAttribute('aria-valuetext',`${s.bet} of 12`);
  $('told').hidden=!s.n;$('bars').hidden=$('detail').hidden=d;
- $('what').hidden=s.n>0&&(L||s.view=='none');$('what').textContent=L?`This is a different pair of brain cells. With our best guess, the mouth reaches ${far(falls(f))} without them. Slide to place your bet.`:`${f} is the lab name of ${D.counts[f]} cells that link sugar taste to the mouth. In the best guess, switching them off takes the mouth signal from ${hz(B.base_hz)} to ${hz(B.effects[f].off_hz)} spikes per second.`;
- if(r){$('head').textContent=`${L?'Guess':'Brain'} ${s.n}: ${verdict(r)}`;const e=r.effects[f];bars(r.base_hz,e.off_hz);$('detail').textContent=(outcome(r)=='weakens'?`Change ${sg(e.diff)}, but the 95% range (${sg(e.ci[0])} to ${sg(e.ci[1])}) includes zero. `:'')+why(r)}
+ $('what').hidden=s.n>0&&(L||s.view=='none');$('what').textContent=L?`This is a different pair of brain cells. In the most likely version, the mouth reaches ${far(falls(f))} without them. Slide to place your bet.`:`${f} is the lab name of ${D.counts[f]} cells that link sugar taste to the mouth. In the best guess, switching them off takes the mouth signal from ${hz(B.base_hz)} to ${hz(B.effects[f].off_hz)} spikes per second.`;
+ if(r){$('head').textContent=`${L?'Version':'Brain'} ${s.n}: ${verdict(r)}`;const e=r.effects[f];bars(r.base_hz,e.off_hz);$('detail').textContent=(outcome(r)=='weakens'?`Change ${sg(e.diff)}, but the 95% range (${sg(e.ci[0])} to ${sg(e.ci[1])}) includes zero. `:'')+why(r)}
  $('tension').hidden=!s.n;if(s.n&&!d)$('tension').textContent=tension();
  if(d){const k=count('none'),q=D.seeds.filter(x=>outcome(RUN['none'+x])=='silent').length,c=count(s.view),x=c-k;
-  if(s.view=='none'){$('head').textContent=`${k} of 12 ${L?'guesses ':''}agree. ${s.free?'':k==s.bet?'You called it.':`You bet ${s.bet}.`}`;$('tension').textContent=L?(k>=9?'This idea survives most guesses.':k>=5?'This idea depends a lot on guesses.':'This idea fails in most guesses.')+(s.free?'':' Scientists can check some cells for real. Which group would help this idea most?'):(q?`${q} could not test it. `:'')+'You can check one group of cells in the lab. Which one helps most?'}
-  else{$('head').textContent=`${c} of 12 ${L?'guesses ':''}agree with that group checked. ${x>0?`${x} more than before.`:x<0?`${-x} fewer than before.`:'No gain.'}`;
+  if(s.view=='none'){$('head').textContent=`${k} of 12 ${L?'versions ':''}agree. ${s.free?'':k==s.bet?'You called it.':`You bet ${s.bet}.`}`;$('tension').textContent=L?(k>=9?'This idea holds in most versions.':k>=5?'This idea depends a lot on cells we are not certain about.':'This idea fails in most versions.')+(s.free?` You called ${s.calls} of ${s.made??1}.`:' Scientists can check some cells for real. Which group would help this idea most?'):(q?`${q} could not test it. `:'')+'You can check one group of cells in the lab. Which one helps most?'}
+  else{$('head').textContent=`${c} of 12 ${L?'versions ':''}agree with that group checked. ${x>0?`${x} more than before.`:x<0?`${-x} fewer than before.`:'No gain.'}`;
    const left=CHECKS.filter(g=>!s.seen[g[0]]).length,top=Math.max(...CHECKS.map(g=>count(g[0])));
-   $('tension').textContent=L&&x<0?'Surprise: getting those cells right makes the idea look weaker.':left?(x>0&&x<3?'That could still be chance. ':'')+'Try another group on the same 12 '+(L?'guesses.':'brains.'):top<=k?'No single check helps this '+(L?'idea.':'finding.'):`Best check here: ${CHECKS.filter(g=>count(g[0])==top).map(g=>nameOf(g[0]).replace(/^The/,'the')).join(', or ')}${top-k<3?'. The lead is small enough to be chance':''}.`}}
+   $('tension').textContent=L&&x<0?'Surprise: getting those cells right makes the idea look weaker.':left?(x>0&&x<3?'That could still be chance. ':'')+'Try another group on the same 12 '+(L?'versions.':'brains.'):top<=k?'No single check helps this '+(L?'idea.':'finding.'):`Best check here: ${CHECKS.filter(g=>count(g[0])==top).map(g=>nameOf(g[0]).replace(/^The/,'the')).join(', or ')}${top-k<3?'. The lead is small enough to be chance':''}.`}}
  if(d&&s.view!='none'&&!L){const m=v=>hz(D.seeds.reduce((a,x)=>a+RUN[v+x].base_hz,0)/N);$('what').textContent=`Average mouth signal with ${f} on: ${m('none')} before the check, ${m(s.view)} after. `+(s.view=='before_mouth'?`These cells mostly brake the mouth (${fmt(D.mouth_syn.brake)} braking synapses, ${fmt(D.mouth_syn.excite)} exciting). With those signs right the mouth is quieter, so changes are harder to see.`:'')}
  const c=$('checks');c.hidden=!d||s.free;if(d){if(!c.children.length)for(const[g]of CHECKS){const b=document.createElement('button');b.dataset.g=g;b.innerHTML='<span></span><b></b>';b.onclick=()=>check(g);c.append(b)}
   for(const b of c.children){const g=b.dataset.g;b.firstChild.textContent=nameOf(g);b.setAttribute('aria-pressed',g==s.view);b.lastChild.textContent=s.seen[g]?`${count(g)} of 12`:'check'}}
- const next=D.findings.find(t=>!done(t));$('go').textContent=!d?`${L?'Try guess':'Reveal brain'} ${s.n+1}`:next?(L?'Test another idea':'Next finding'):'Start over';$('all').hidden=d||s.n<(s.free?3:1);$('all').textContent=L?'Show the rest':'Reveal the rest';
+ const next=D.findings.find(t=>!done(t));$('go').textContent=!d?`${L?'Test version':'Reveal brain'} ${s.n+1}`:next?(L?'Test another idea':'Next finding'):'Start over';$('all').hidden=d||s.n<(s.free?3:1);$('no').hidden=d||!s.free;if(s.free&&!d){$('go').textContent='Pull back';$('no').textContent='Something else'}$('all').textContent=L?'Show the rest':'Reveal the rest';
  posts();$('after').hidden=!d||s.free;if(d){table();board()}
- $('plain').textContent=L&&d?`These are computer guesses about one fly’s brain, not 12 flies. ${count('none')} of 12 is not the chance that the idea is true. The mouth is drawn longer when the computer pushes it harder.`:'';$('switch').textContent=L?'I know this field':'Start with the simple story';
+ $('plain').textContent=L&&d?`These are 12 versions of one computer model, made from one fly’s brain. They are not 12 flies. ${count('none')} of 12 is not the chance that the idea is true. The mouth is drawn longer when the computer pushes it harder.`:'';$('switch').textContent=L?'I know this field':'Start with the simple story';
  $('ceiling').textContent=d?`For scale: if all ${fmt(G.rest)} cells other than the sensors and relays had the best-guess sign, ${f} would hold in ${count('rest')} of 12. No lab can check that many.`:'';
  const q=r||(s.n?at(N-1):B);if(L)fly('fly',q.base_hz,q.effects[f].off_hz);
  const bare=!!(L&&s.free&&s.n<3);$('brain').toggleAttribute('hidden',bare);$('key').hidden=bare;draw(s.n&&!d?s.n-1:-1)}
 function posts(){const s=S(),o=D.seeds.slice(0,s.n).map((_,i)=>[i,outcome(at(i))]),L=o.filter(x=>x[1]=='holds'),Q=KINDS.slice(1).flatMap(k=>o.filter(x=>x[1]==k));
- const li=([i,k])=>`<li class="${k}${i==mark?' new':''}" aria-label="${L?'Guess':'Brain'} ${i+1}: ${WORD[k]}">${i+1}</li>`;
+ const li=([i,k])=>`<li class="${k}${i==mark?' new':''}" aria-label="${L?'Version':'Brain'} ${i+1}: ${WORD[k]}">${i+1}</li>`;
  $('posts').innerHTML=L.map(li).join('')+'<li class="wait" aria-hidden="true"></li>'.repeat(N-s.n)+Q.map(li).join('');
  const p=s.bet/N*100,q=$('flag').querySelector('span');$('flag').style.visibility=s.free?'hidden':'';$('flag').querySelector('i').style.left=p+'%';q.textContent=`Your bet: ${s.bet}`;q.style.left=p+'%';q.style.transform=`translateX(${s.bet<2?0:s.bet>10?-100:-50}%)`;
  $('tally').innerHTML=KINDS.map(k=>`<li><i class="${k}"></i>${WORD[k]} ${o.filter(x=>x[1]==k).length}</li>`).join('')}
@@ -244,16 +246,18 @@ function board(){const p=D.findings.filter(t=>done(t)).sort((a,b)=>count('none',
  $('board').innerHTML=p.map(t=>`<li>${L?`Idea ${idea(t)}`:`${t} off, signal ${falls(t)?'falls':'rises'}`}: ${count('none',t)} of 12.${R[t].free?'':` You bet ${R[t].bet}.`}<div><span style="width:${count('none',t)/N*100}%"></span></div></li>`).join('')}
 
 const wait=ms=>new Promise(r=>{if(skip||still.matches)return r();const t0=performance.now(),id=setInterval(()=>{if(skip||performance.now()-t0>=ms){clearInterval(id);r()}},30)});
-async function reveal(){const s=S(),me=++turn,i=s.n,r=at(i,'none');busy=true;skip=false;mode();if(!i&&phone.matches)scrollTo(0,0);$('go').textContent='Skip ahead';
- $('bet').hidden=$('what').hidden=true;$('told').hidden=$('bars').hidden=$('detail').hidden=false;$('all').hidden=false;$('head').textContent=L?`Guess ${i+1}: guessing again`:`Brain ${i+1} is settling`;$('tension').hidden=true;if(L)fly('fly',0,null);$('detail').textContent='Every uncertain cell picks a side.';bars(null,null);
+async function reveal(){const s=S(),me=++turn,i=s.n,r=at(i,'none');busy=true;skip=false;mode();if(!i&&phone.matches)scrollTo(0,0);$('go').textContent='Skip ahead';$('no').hidden=true;
+ $('bet').hidden=$('what').hidden=true;$('told').hidden=$('bars').hidden=$('detail').hidden=false;$('all').hidden=false;$('head').textContent=L?`Version ${i+1}: setting the uncertain cells`:`Brain ${i+1} is settling`;$('tension').hidden=true;if(L)fly('fly',0,null);$('detail').textContent='Every uncertain cell picks a side.';bars(null,null);
  for(let k=0;k<7;k++){if(!skip&&!still.matches)draw(-1,i*50+k);await wait(110);if(me!=turn)return}
- draw(i);bars(r.base_hz,null);if(L)fly('fly',r.base_hz,null);$('head').textContent=L?`Guess ${i+1}: now switch the two cells off`:`Brain ${i+1}: switching off ${f}`;$('detail').textContent=why(r);await wait(900);if(me!=turn)return;
+ draw(i);bars(r.base_hz,null);if(L)fly('fly',r.base_hz,null);$('head').textContent=L?`Version ${i+1}: now the two cells go off`:`Brain ${i+1}: switching off ${f}`;$('detail').textContent=why(r);await wait(900);if(me!=turn)return;
  s.n++;mark=i;busy=false;render();mark=-1;$('live').textContent=(done()?'':$('head').textContent+' ')+$('tension').textContent;if(done())finish()}
 function finish(){$('live').textContent=$('head').textContent;$('told').focus({preventScroll:true});scrollTo({top:0,behavior:still.matches?'auto':'smooth'})}
 async function rest(){const s=S(),me=++turn;busy=true;skip=false;while(s.n<N){mark=s.n;s.n++;if(s.n<N){render();await wait(170);if(me!=turn)return}}busy=false;render();mark=-1;finish()}
 function check(g){const s=S();if(busy)return;s.view=s.view==g?'none':g;s.seen[g]=1;render();$('live').textContent=$('head').textContent+' '+$('tension').textContent}
 function go(t){turn++;busy=false;f=t;render()}
-$('go').onclick=()=>{if(busy){skip=true;return}if(!done())return reveal();let t=D.findings.find(t=>!done(t));if(!t){if(L)return begin();for(const k in R)delete R[k];t=D.findings[0]}go(t);scrollTo({top:0,behavior:still.matches?'auto':'smooth'});$('range').focus({preventScroll:true})};
+$('no').onclick=()=>{if(busy){skip=true;return}call(false)};
+function call(same){const s=S(),ok=(outcome(at(s.n,'none'))=='holds')==same;s.calls+=ok;s.last=ok;s.made=(s.made??1)+1;return reveal()}
+$('go').onclick=()=>{if(busy){skip=true;return}if(!done())return S().free?call(true):reveal();let t=D.findings.find(t=>!done(t));if(!t){if(L)return begin();for(const k in R)delete R[k];t=D.findings[0]}go(t);scrollTo({top:0,behavior:still.matches?'auto':'smooth'});$('range').focus({preventScroll:true})};
 $('all').onclick=()=>rest();
 $('range').oninput=e=>{S().bet=+e.target.value;render()};
 $('finding').onchange=e=>go(e.target.value);
@@ -269,7 +273,7 @@ $('limits').textContent=`Each cell is drawn on its own, so a cell and its twin c
 const reach=v=>Math.min(56,5+v*1.38);
 function fly(id,on,off){const el=$(id);if(!el.querySelector('.fly')){el.innerHTML=`<svg class="fly" viewBox="0 0 200 214" role="img"><g fill="#fff" fill-opacity=".55" stroke="#2b1650" stroke-width="2"><ellipse cx="46" cy="34" rx="44" ry="17" transform="rotate(28 46 34)"/><ellipse cx="154" cy="34" rx="44" ry="17" transform="rotate(-28 154 34)"/></g>
  <rect class="mouth" x="92" y="128" width="16" rx="6" fill="#a58fe0" stroke="#2b1650" stroke-width="3"/><g class="tip"><ellipse cx="100" cy="0" rx="14" ry="6" fill="#a58fe0" stroke="#2b1650" stroke-width="3"/></g>
- <g class="was" stroke="#2b1650" stroke-width="2" stroke-dasharray="4 4" fill="none"><path d="M66 0H134"/></g>
+ <g class="was"><path d="M66 0H134" stroke="#2b1650" stroke-width="2" stroke-dasharray="4 4"/><text x="139" y="4" font-size="13" font-family="Gabarito,sans-serif" font-weight="600" fill="#2b1650">before</text></g>
  <path d="M86 34L76 14M114 34L124 14" stroke="#2b1650" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="82" rx="64" ry="54" fill="#fff" stroke="#2b1650" stroke-width="3"/><ellipse cx="38" cy="78" rx="25" ry="37" fill="#c9330f" stroke="#2b1650" stroke-width="3"/><ellipse cx="162" cy="78" rx="25" ry="37" fill="#c9330f" stroke="#2b1650" stroke-width="3"/>
  <g transform="translate(66 60) scale(.34)" fill="#8f7cc9">${DOTS.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3"/>`).join('')}</g>
  <g class="two" stroke="#2b1650" stroke-width="2"></g><g class="sugar" stroke="#2b1650" stroke-width="2.5" stroke-linejoin="round"><path d="M100 187l15 6v13l-15 6l-15-6v-13z" fill="#fff"/><path d="M85 193l15 6l15-6M100 199v13" fill="none"/><text x="121" y="206" font-size="13" font-family="Gabarito,sans-serif" font-weight="600" fill="#2b1650" stroke="none">sugar</text></g></svg>`}
@@ -278,19 +282,23 @@ function fly(id,on,off){const el=$(id);if(!el.querySelector('.fly')){el.innerHTM
  q('svg').setAttribute('aria-label',on==null?'A cartoon fly with its brain visible':off==null?'The fly reaches its mouth towards sugar':'The fly with two brain cells switched off. A dashed line shows how far its mouth reached before.')}
 const CELLS=`<svg viewBox="0 0 330 200" role="img" aria-label="Three brain cells: one pushes, one holds back, one is unknown"><g stroke="#2b1650" stroke-width="4" stroke-linecap="round" fill="none"><path d="M55 112V150M165 112V150M275 112V150"/></g><circle cx="55" cy="75" r="38" fill="#c9330f" stroke="#2b1650" stroke-width="4"/><path d="M55 95V57M39 72L55 55L71 72" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="129" y="39" width="72" height="72" rx="6" fill="#2446c8" stroke="#2b1650" stroke-width="4"/><path d="M146 75H184" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="275" cy="75" r="38" fill="none" stroke="#2b1650" stroke-width="4" stroke-dasharray="9 7"/><g font-family="Gabarito,sans-serif" font-weight="600" fill="#2b1650" text-anchor="middle"><text x="275" y="92" font-size="48">?</text><g font-size="20"><text x="55" y="176">pushes</text><text x="165" y="176">holds back</text><text x="275" y="176">not sure</text></g></g></svg>`;
 const first=D.findings[0],e0=B.effects[first],g1=RUN['none'+D.seeds[0]];
+const EITHER=`<svg viewBox="0 0 330 200" role="img" aria-label="An uncertain cell becomes a pushing cell in some versions and a holding-back cell in others"><g stroke="#2b1650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="58" cy="100" r="38" stroke-dasharray="9 7"/><path d="M108 84L180 52M168 48L181 51L175 64M108 116L180 148M175 136L181 149L168 152"/></g><circle cx="222" cy="46" r="32" fill="#c9330f" stroke="#2b1650" stroke-width="4"/><path d="M222 62V31M208 44L222 30L236 44" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="191" y="123" width="62" height="62" rx="6" fill="#2446c8" stroke="#2b1650" stroke-width="4"/><path d="M206 154H238" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g font-family="Gabarito,sans-serif" font-weight="600" fill="#2b1650"><text x="58" y="117" font-size="48" text-anchor="middle">?</text><g font-size="17"><text x="263" y="52">pushes</text><text x="263" y="152">holds</text><text x="263" y="171">back</text></g></g></svg>`;
+let said=null;
 const STORY=[
- [()=>fly('pic',null),'Scientists mapped a fly’s brain and built a computer copy. Can we trust it?','A copy we can trust could show us how brains work.','Give it some sugar'],
- [()=>fly('pic',B.base_hz,null),'It tastes the sugar and reaches out its mouth.','','Switch off two brain cells'],
- [()=>fly('pic',B.base_hz,e0.off_hz),'Without those two cells, it reaches much less far. Our idea: they matter.','','But there is a catch'],
- [()=>{$('pic').innerHTML=CELLS},'Some cells push others on, some hold them back. For many, we can only guess.','','Try different guesses'],
- [()=>fly('pic',g1.base_hz,null),'Same brain, different guesses. Do those two cells still matter?','','Switch them off again'],
- [()=>fly('pic',g1.base_hz,g1.effects[first].off_hz),'This time, nothing much changes. So was our idea wrong?','','Try more guesses']];
+ [()=>fly('pic',null),'Scientists mapped a fly’s brain and built a computer model of it. Can we trust it?','A model we can trust could show us how brains work.','Give it some sugar'],
+ [()=>fly('pic',B.base_hz,null),'The model tastes sugar and reaches out its mouth.','','Switch off two brain cells'],
+ [()=>fly('pic',B.base_hz,e0.off_hz),'Without those two cells, it reaches much less far. Our idea: they matter.','The dashed line shows how far it reached before.','But there is a catch'],
+ [()=>{$('pic').innerHTML=CELLS},'Some brain cells push others on, some hold them back. For many, we are not certain which.','','So what can we do?'],
+ [()=>{$('pic').innerHTML=EITHER},'We build versions of the model. Each one sets every uncertain cell one way or the other.','','Test version 1'],
+ [()=>fly('pic',g1.base_hz,null),'We switch off the same two cells in version 1. What will the mouth do?','','Pull back','Stay put'],
+ [()=>fly('pic',g1.base_hz,g1.effects[first].off_hz),'The mouth stays put. So was our idea wrong?','','Test more versions']];
 let step=0,tapped=0;
-function tell(){const[p,a,b,c]=STORY[step];p();$('say').textContent=a;$('aside').textContent=b;$('tap').textContent=c}
+function tell(){const[p,a,b,c,d]=STORY[step];p();$('say').textContent=a;$('aside').textContent=step==6?(said?'You called it.':'You thought it would pull back.'):b;$('tap').textContent=c;$('tap2').hidden=!d;$('tap2').textContent=d||''}
 function open_(story){turn++;busy=false;$('story').hidden=!story;document.querySelector('main').hidden=story;document.querySelector('.more').hidden=story;scrollTo(0,0)}
 function begin(){L=true;for(const k in R)delete R[k];step=0;$('pic').innerHTML='';open_(true);document.body.className='';tell();$('tap').focus({preventScroll:true})}
 function field(){L=false;for(const k in R)delete R[k];open_(false);go(first);$('range').focus({preventScroll:true})}
-$('tap').onclick=()=>{const t=performance.now();if(t-tapped<350)return;tapped=t;if(++step<STORY.length)return tell();R[first]={...fresh(),n:1,free:true};open_(false);go(first);$('go').focus({preventScroll:true})};
+function tap(stay){const t=performance.now();if(t-tapped<350)return;tapped=t;if(step==5)said=stay;if(++step<STORY.length)return tell();R[first]={...fresh(),n:1,free:true,calls:said?1:0};open_(false);go(first);$('go').focus({preventScroll:true})}
+$('tap').onclick=()=>tap(false);$('tap2').onclick=()=>{tap(true);$('tap').focus({preventScroll:true})};
 $('pro').onclick=()=>{location.hash='field'};
 $('switch').onclick=()=>{location.hash=L?'field':''};
 onhashchange=()=>location.hash=='#field'?field():begin();
