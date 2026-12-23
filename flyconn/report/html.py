@@ -123,6 +123,26 @@ def _controls_line(prov: dict[str, Any]) -> str:
     )
 
 
+def _null_note(readouts: pd.DataFrame, alpha: float) -> str:
+    """What the null-connectome rows can and cannot show with this many null connectomes."""
+    if "unit" not in readouts.columns or not bool((readouts["unit"] == "connectome").any()):
+        return ""
+    null = cast("pd.DataFrame", readouts[readouts["unit"] == "connectome"])
+    floor = float(null["p_floor"].max())
+    limit = (
+        f" With so few, the smallest possible p is {floor:.2g}, so these rows <b>cannot</b> be "
+        f"significant at {alpha:g}: read the rates, not the q-value."
+        if floor >= alpha
+        else ""
+    )
+    return (
+        "<p class='note'>Rows with unit <code>connectome</code> count null connectomes, not trials: "
+        "trials on one connectome share its wiring. p is the rank of the real connectome among "
+        f"{int(null['n_control'].min())} null connectomes per control, corrected separately from "
+        f"the trial rows.{limit}</p>"
+    )
+
+
 def _footer(prov: dict[str, Any]) -> list[str]:
     """Provenance, citations and closing tags."""
     cites = "".join(
@@ -158,7 +178,8 @@ def render_report(result: ExperimentResult, spec: ExperimentSpec, store: Store) 
         _table(result.conditions),
         "<h2>Readout effects</h2>",
         "<p class='note'>Per-trial mean rate over each readout group; difference of means with bootstrap 95% CI, "
-        "Mann-Whitney p, Benjamini-Hochberg q across all rows; Cohen's d (clipped to +/-10).</p>",
+        "Mann-Whitney p, Benjamini-Hochberg q across the trial rows; Cohen's d (clipped to +/-10).</p>",
+        _null_note(result.readouts, spec.report.alpha),
         _readout_figure(result.readouts),
         _table(result.readouts),
         f"<p><b>{n_sig}</b> comparison(s) significant at q &lt; {spec.report.alpha}.</p>",
@@ -257,6 +278,14 @@ def render_sweep_report(result: SweepResult, spec: ExperimentSpec, store: Store)
         )
         figure = "<h3>Readout vs stimulation rate</h3>" + _rate_figure(t)
         cols = ["readout", "rate_hz", "rank", "variant"]
+    truncated = (
+        "<p class='warn'><b>The candidate ranking is incomplete.</b> Path enumeration hit its limit, "
+        "so candidates on paths that were not reached are ranked too low or missing. Raise "
+        "<code>pathway.min_weight</code> or <code>min_edge_fraction</code>, or lower "
+        "<code>max_hops</code>.</p>"
+        if sw.get("paths_truncated")
+        else ""
+    )
     stat_cols = [
         "mean_hz",
         "mean_ci_low",
@@ -280,6 +309,7 @@ def render_sweep_report(result: SweepResult, spec: ExperimentSpec, store: Store)
         f"{spec.trials} trials x {spec.duration_ms:g} ms per condition; seed {spec.seed} (every variant "
         f"reuses the same seeds); device {html.escape(spec.device)} ({html.escape(spec.dtype)}).</p>",
         design,
+        truncated,
         _controls_line(prov) + "<p class='note'>Shared conditions (baseline, stimulated, controls) "
         "were simulated once and reused by every variant.</p>",
         "<h2>Statistics</h2>",
@@ -297,7 +327,8 @@ def render_sweep_report(result: SweepResult, spec: ExperimentSpec, store: Store)
         _table(result.variants),
         "<h2>Shared conditions and controls</h2>",
         _table(result.conditions),
-        "<p class='note'>Stimulated vs baseline and vs null-connectome controls (own BH family).</p>",
+        "<p class='note'>Stimulated vs baseline and vs null-connectome controls (own BH families).</p>",
+        _null_note(result.readouts, spec.report.alpha),
         _table(result.readouts),
         *_footer(prov),
     ]

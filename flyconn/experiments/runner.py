@@ -23,7 +23,7 @@ from flyconn.data.convert.common import write_parquet
 from flyconn.data.pull import pull
 from flyconn.data.store import Store
 from flyconn.experiments.spec import ExperimentSpec, Stimulation, resolve_selection
-from flyconn.experiments.stats import benjamini_hochberg, compare_groups
+from flyconn.experiments.stats import benjamini_hochberg, compare_groups, compare_to_nulls
 from flyconn.graph.matrix import ConnectivityMatrix
 from flyconn.graph.signs import SignPolicy, has_nt_probabilities
 from flyconn.sim.engine import DType, LIFNetwork, simulate
@@ -201,7 +201,12 @@ def conditions_frame(runs: list[Run]) -> pd.DataFrame:
 
 
 def readout_stats(ctx: Context, spec: ExperimentSpec, runs: list[Run]) -> pd.DataFrame:
-    """Readout effects: perturbed/stimulated vs stimulated/baseline/controls, BH over all rows."""
+    """Readout effects: perturbed/stimulated vs stimulated/baseline/null connectomes.
+
+    ``unit`` says what n counts. Rows of unit ``trial`` compare trials on one connectome;
+    rows of unit ``connectome`` rank the real connectome among the null ones (ADR-0013).
+    Benjamini-Hochberg runs within each unit.
+    """
     by_key: dict[tuple[str, str], list[np.ndarray]] = {}
     for cond, ctl, _rep, counts in runs:
         by_key.setdefault((cond, ctl), []).append(counts)
@@ -215,18 +220,29 @@ def readout_stats(ctx: Context, spec: ExperimentSpec, runs: list[Run]) -> pd.Dat
         if ("baseline", "none") in by_key:
             base = ctx.group_rates(by_key[("baseline", "none")][0], ids)
             comparisons.append(("stimulated_vs_baseline", stim, base))
-        for ctl in ("degree_preserving_rewire", "sign_shuffle"):
-            if ("stimulated", ctl) in by_key:
-                pooled = np.concatenate(
-                    [ctx.group_rates(c, ids) for c in by_key[("stimulated", ctl)]]
-                )
-                comparisons.append((f"stimulated_vs_{ctl}", stim, pooled))
         for label, test, ctrl in comparisons:
             r = compare_groups(test, ctrl, seed=spec.seed)
-            rows.append({"readout": name, "n_neurons": len(ids), "comparison": label, **r})
+            rows.append(
+                {"readout": name, "n_neurons": len(ids), "comparison": label, "unit": "trial", **r}
+            )
+        for ctl in ("degree_preserving_rewire", "sign_shuffle"):
+            if ("stimulated", ctl) in by_key:
+                nulls = [ctx.group_rates(c, ids) for c in by_key[("stimulated", ctl)]]
+                rows.append(
+                    {
+                        "readout": name,
+                        "n_neurons": len(ids),
+                        "comparison": f"stimulated_vs_{ctl}",
+                        "unit": "connectome",
+                        **compare_to_nulls(stim, nulls, seed=spec.seed),
+                    }
+                )
     readouts = pd.DataFrame(rows)
     if not readouts.empty:
-        readouts["q_value"] = benjamini_hochberg(readouts["p_value"].to_numpy())
+        readouts["q_value"] = np.nan
+        for unit in ("trial", "connectome"):
+            at = readouts["unit"] == unit
+            readouts.loc[at, "q_value"] = benjamini_hochberg(readouts.loc[at, "p_value"].to_numpy())
         readouts["significant"] = readouts["q_value"] < spec.report.alpha
     return readouts
 

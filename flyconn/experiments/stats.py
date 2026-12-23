@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any, cast
 
 import numpy as np
@@ -88,6 +89,46 @@ def compare_paired(
         "cohens_d": d,
         "n_test": len(test),
         "n_control": len(control),
+    }
+
+
+def compare_to_nulls(
+    test: np.ndarray, nulls: Sequence[np.ndarray], *, seed: int = 0, n_boot: int = 2000
+) -> dict[str, float]:
+    """One connectome (``test``, per-trial values) against null connectomes (ADR-0013).
+
+    The unit is the connectome: trials on one connectome share its wiring, so each null
+    contributes one value, its trial mean. p is the two-sided rank p of the observed mean among
+    the null means, ``2 * (1 + #as extreme) / (R + 1)`` capped at 1; it cannot go below
+    ``p_floor = 2 / (R + 1)``. The 95 % CI resamples connectomes and then trials (NaN with a
+    single null connectome). ``cohens_d`` is NaN: one observed connectome has no spread.
+    """
+    test = np.asarray(test, dtype=float)
+    groups = [np.asarray(g, dtype=float) for g in nulls]
+    means = np.array([g.mean() for g in groups])
+    r = len(groups)
+    observed = float(test.mean())
+    tail = 1 + min(int((means >= observed).sum()), int((means <= observed).sum()))
+    lo = hi = float("nan")
+    if r > 1:
+        rng = np.random.default_rng(seed)
+        diffs = np.empty(n_boot)
+        for k in range(n_boot):
+            picked = [groups[i] for i in rng.integers(0, r, r)]
+            null_mean = np.mean([rng.choice(g, len(g)).mean() for g in picked])
+            diffs[k] = rng.choice(test, len(test)).mean() - null_mean
+        lo, hi = float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
+    return {
+        "mean_test": observed,
+        "mean_control": float(means.mean()),
+        "difference": observed - float(means.mean()),
+        "ci_low": lo,
+        "ci_high": hi,
+        "p_value": min(1.0, 2 * tail / (r + 1)),
+        "p_floor": min(1.0, 2 / (r + 1)),
+        "cohens_d": float("nan"),
+        "n_test": 1,
+        "n_control": r,
     }
 
 
