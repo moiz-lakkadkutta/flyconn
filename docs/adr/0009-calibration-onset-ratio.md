@@ -2,6 +2,8 @@
 
 Status: Accepted (2026-10-10, owner approved the MaleCNS default). Refines ADR-0004's re-calibration protocol.
 
+**Superseded in part (2026-12-29):** LB3d is high-salt/heavy-metal in flywire_annotations v3.2.0, and MaleCNS letters match FlyWire's. The 49-neuron stimulus below was mixed, not sugar-like. The default value (0.188 mV) is unchanged; a re-calibration on a single-modality set has not been done.
+
 ## Context
 
 Shiu et al. 2024 chose w_syn = 0.275 mV so that 100 Hz sugar-GRN drive gives "roughly

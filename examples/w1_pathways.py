@@ -22,7 +22,10 @@ from flyconn.uncertainty import path_stability
 SETS = json.loads(Path("tests/fixtures/shiu_2024_neuron_sets.json").read_text())["sets"]
 
 # %% [markdown]
-# ## FlyWire: explicit sugar GRN ids (Shiu et al. 2024) → MN9
+# ## FlyWire: Shiu et al. 2024's explicit "sugar" GRN ids → MN9
+# Kept to reproduce the paper. By flywire_annotations v3.2.0 the list is mixed
+# (10 LB3c sugar, 2 LB3b, 5 LB3d high-salt, 4 LB4b); for a single
+# modality, select ids by `cell_sub_class` from that release.
 
 # %%
 fw = ConnectivityMatrix.from_store(
@@ -46,7 +49,7 @@ stab = path_stability(
 print(stab.summary())
 
 # %% [markdown]
-# ## MaleCNS: labellar `LB3*` GRNs (sugar **and** water; no sugar-only type exists) → MN9
+# ## MaleCNS: labellar `LB3*` GRNs (water, sugar, sugar/low-salt and high-salt cells together) → MN9
 
 # %%
 mc_store = Store(pull("malecns@1.0", level="weights").store_dir)

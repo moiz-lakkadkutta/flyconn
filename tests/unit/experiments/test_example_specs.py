@@ -1,4 +1,4 @@
-"""Every example spec parses; the sugar-only spec matches the MaleCNS calibration stimulus."""
+"""Every example spec parses; the LB3c+LB3d spec matches the MaleCNS calibration stimulus."""
 
 from __future__ import annotations
 

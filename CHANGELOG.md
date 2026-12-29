@@ -5,6 +5,7 @@ All notable changes. Format: Keep a Changelog; versions follow SemVer once 0.1.0
 ## [Unreleased]
 
 ### Changed
+- Docs, examples and the MaleCNS calibration label no longer call LB3c + LB3d "sugar-like" or "sugar-only". By flywire_annotations v3.2.0 (Tastekin et al. 2026) the 49 cells are a **mixed** set: 23 LB3c (sugar) and 26 LB3d (high-salt/heavy-metal). Shiu et al.'s "sugar" and "water" id lists are mixed too. No number changes; the calibrated 0.188 mV stays and is now labelled as calibrated on a mixed stimulus.
 - Opening a dataset that was never downloaded (`Store.open`) says so and names the `flyconn data pull` command that downloads it.
 
 ### Fixed

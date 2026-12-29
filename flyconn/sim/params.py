@@ -96,8 +96,9 @@ CALIBRATIONS: dict[str, DatasetCalibration] = {
         ci_mv=(0.185, 0.192),
         sensitivity_mv=(0.185, 0.209),
         method=(
-            "transfer of FlyWire v630's MN9 onset ratio (50 / 200 Hz drive of sugar-like "
-            "LB3c+LB3d GRNs; argmax signs)"
+            "transfer of FlyWire v630's MN9 onset ratio (50 / 200 Hz drive of LB3c+LB3d GRNs, "
+            "a MIXED stimulus: sugar + high-salt/heavy-metal by flywire_annotations v3.2.0 names; "
+            "argmax signs)"
         ),
         evidence=(
             "docs/GOLDEN_RESULTS.md 6g; benchmarks/malecns_calibration.json, "

@@ -1,7 +1,9 @@
-# M14 sugar-only variant of w2_robust_pathway_mn9.yaml (MaleCNS v1.0; w_syn 0.188 mV,
+# M14 variant of w2_robust_pathway_mn9.yaml driving LB3c + LB3d (MaleCNS v1.0; w_syn 0.188 mV,
 # calibrated by protocol on LB3c+LB3d, not validated; ADR-0009, ADR-0011, ADR-0012).
-# Stimulus: LB3c + LB3d only (sugar-like by output-partner profile, PROGRESS 2026-10-06),
-# matching the calibration stimulus; the all-LB3 spec also drives water-like LB3a/LB3b.
+# Stimulus: LB3c + LB3d only, matching the calibration stimulus. Earlier called "sugar-only"
+# (sugar-like by output-partner profile, PROGRESS 2026-10-06); by flywire_annotations v3.2.0 it is
+# MIXED: LB3c sugar + LB3d high-salt/heavy-metal.
+# The file name is kept for continuity. The all-LB3 spec also drives LB3a (water) and LB3b (sugar/low-salt).
 name: w2_robust_pathway_mn9_sugar
 dataset: malecns@1.0
 network: {min_weight: 1, sign_policy: argmax}

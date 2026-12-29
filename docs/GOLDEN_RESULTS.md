@@ -390,13 +390,13 @@ Shiu v630 (21 sugar GRNs -> contralateral MN9), seed 1:
 | 100 / 200 transfer, target 0.689 | ambiguous, crossing 0.247 (0.244-0.267), support 0.81 |
 | literal 100 / 200 = 0.8 | unresolved (support 0.23) |
 
-LB3 sugar/water assignment (output partners with >= 5 synapses, MaleCNS partners named by `fafb_783_cell_type`, cosine to FlyWire v783 profiles of Shiu's sugar and water GRN ids, 20/21 and 18/18 found in v783): LB3a 0.44 / 0.87, LB3b 0.65 / 0.49, LB3c 0.92 / 0.62, LB3d 0.86 / 0.55 (sugar / water). Per neuron, closer to sugar: LB3a 0/17, LB3b 8/11, LB3c 17/23, LB3d 24/26.
+LB3 sugar/water assignment (output partners with >= 5 synapses, MaleCNS partners named by `fafb_783_cell_type`, cosine to FlyWire v783 profiles of Shiu's sugar and water GRN ids, 20/21 and 18/18 found in v783): LB3a 0.44 / 0.87, LB3b 0.65 / 0.49, LB3c 0.92 / 0.62, LB3d 0.86 / 0.55 (sugar / water). Per neuron, closer to sugar: LB3a 0/17, LB3b 8/11, LB3c 17/23, LB3d 24/26. Note (2026-12-29): by flywire_annotations v3.2.0 the reference "sugar" list contains 5 LB3d and the "water" list 7 LB3c, so these similarities are partly circular.
 
 MaleCNS v1.0 -> MN9 (2 neurons), seed 1, onset-ratio transfer:
 
 | Stimulus | Outcome | MN9 at 100 / 200 Hz near the outcome |
 |---|---|---|
-| LB3c + LB3d (49, sugar-like) | calibrated, **0.188 mV (95 % CI 0.185-0.192)**, support 0.99 | 29 / 43 Hz at 0.175 mV, 41 / 49 Hz at 0.2 mV |
+| LB3c + LB3d (49; mixed: 23 sugar + 26 high-salt/heavy-metal) | calibrated, **0.188 mV (95 % CI 0.185-0.192)**, support 0.99 | 29 / 43 Hz at 0.175 mV, 41 / 49 Hz at 0.2 mV |
 | all LB3 (78) | ambiguous (ratio 0.18-0.22 from 0.225 to 0.4 mV) | - |
 
 The literal and 100 / 200 transfer rules are ambiguous or unresolved for both stimuli. The LB3c+d onset ratio is not monotonic above the crossing (0.47 at 0.225 mV, 0.26 at 0.25 mV) but stays above the target there.
@@ -510,7 +510,7 @@ Robust in the model: GNG232 silencing lowers MN9 at every tested w_syn and thres
 - The negative control passes trivially: LC4 (126 neurons) fires 0 spikes over 10 trials under LB3 drive in the reference run, so silencing it cannot change anything. A control that is active but off-route would be a stronger test.
 - In the 2026-10-10 runs the random null for the descending relays (DNge080, DNge051) was skipped, because every readout's neurons were excluded from the pool and the `descending` readout covers every descending neuron. Fixed: only the stimulus and the primary readout are excluded, and the `descending|2` bin is now drawn. Neither relay is a hit, so no tier changed.
 
-### 6k. Hardened robustness screens, all-LB3 and sugar-only (ADR-0012; 2026-10-24)
+### 6k. Hardened robustness screens, all-LB3 and LB3c+LB3d (mixed; called "sugar-only" before 2026-12-29) (ADR-0012; 2026-10-24)
 
 `flyconn run` on `examples/specs/w2_robust_pathway_mn9.yaml` (6j's spec plus `negative_controls: 1`) and on `examples/specs/w2_robust_pathway_mn9_sugar.yaml` (identical except the stimulus is `LB3[cd]`, the 49 LB3c + LB3d GRNs that the MaleCNS calibration used; ADR-0009). M14 defaults:
 - paired statistics (trial-bootstrap CI, Wilcoxon p);
@@ -523,7 +523,7 @@ Same 0.188 mV (calibrated by protocol, not validated), 10 x 0.3 s, seed 0. CPU f
 | Run | Golden test | `flyconn run` (`/usr/bin/time`) | Sweeps + null runs |
 |---|---|---|---|
 | all LB3 (78 GRNs), `tests/golden/test_robust_screen.py` | **1,591 s, 10.3 GB** (`benchmarks/robust_screen_malecns.json`) | 2,029 s, 11.2 GB | 15 + 120 |
-| sugar-only (49 GRNs), `tests/golden/test_robust_screen_sugar.py` | **1,175 s** by pytest's clock, 10.9 GB | 1,300 s, 12.4 GB | 15 + 120 |
+| LB3c+LB3d (49 GRNs, mixed; earlier "sugar-only"), `tests/golden/test_robust_screen_sugar.py` | **1,175 s** by pytest's clock, 10.9 GB | 1,300 s, 12.4 GB | 15 + 120 |
 
 - The sugar golden test printed 2,026 s from `time.time()` against pytest's 1,175 s. The laptop probably slept during the run, which `time.time()` counts.
 - The all-LB3 golden test agrees on both clocks. Against 6j (1,088 s) it is about 46 % slower. The automatic control adds one silenced candidate to each of the 15 sweeps; nothing else was measured as a cause. The golden runs used path enumeration to find the on-route set. Since the review fix it comes from reachability (`nodes_on_paths`): 0.3 s on MaleCNS, and the same 906 / 841 on-route neurons, so the same controls. The number of null runs is unchanged at 120.
@@ -546,18 +546,18 @@ They do raise GNG232's q from 0.003 to 0.016. With 10 trials the exact two-sided
   - This is the first control that fires and could have failed.
 - Selection stability 1.0 for all 13 variants. Stimulated MN9 is 28.3 Hz (argmax) and 0.2-34.7 Hz across sign samples, as in 6j.
 
-**Sugar-only (LB3c + LB3d).** Stimulated MN9 is 33.0 Hz (all LB3: 28.3 Hz). Two hits:
+**LB3c + LB3d (mixed sugar + high-salt; earlier called sugar-only).** Stimulated MN9 is 33.0 Hz (all LB3: 28.3 Hz). Two hits:
 
 | Hit | Tier | MN9 difference (95 % CI), q | w_syn | NT signs | threshold | random null | replicate |
 |---|---|---|---|---|---|---|---|
 | GNG232 | **Conditional** (fails NT signs) | -20.7 (-24.0, -16.8), 0.005 | holds at 0.185 / 0.192 / 0.209 (-17.0 / -20.2 / -19.0) | holds 5/8, no flips | holds at 3 / 5 (-18.0 / -13.3) | robust, p 0.024 (0/40 central-brain sets at 0; -8.2 to +4.3 Hz) | holds (CB0616 -10.8) |
 | DNge080 | **Conditional** (fails NT signs) | -14.2 (-18.0, -10.3), 0.005 | holds at 0.185 / 0.192 / 0.209 (-12.3 / -17.8 / -16.5) | holds 2/8, no flips | holds at 3 / 5 (-12.3 / -12.2) | robust, p 0.024 (0/40 descending sets at 0; -6.2 to +5.2 Hz) | holds (DNge080 -17.8, CI -23.7 to -11.7) |
 
-- DNge080 is a hit only under the sugar-only stimulus. With all LB3 it is -4.3 Hz (q 0.21). Driving the water-like LB3a/b as well dilutes its effect on MN9.
+- DNge080 is a hit only under the LB3c+LB3d stimulus. With all LB3 it is -4.3 Hz (q 0.21). Driving LB3a (water) and LB3b (sugar/low-salt) as well changes its effect on MN9.
 - The automatic control is Tr flexor MN: 35 leg motor neurons, 278.7 Hz summed, on none of the 139,657 LB3[cd] -> MN9 paths. Its effect is -0.7 Hz (CI -1.7, 0.0; random-null p 0.63). It has no FlyWire replicate type ("not testable").
 
 **Weak checks, recorded as findings rather than tuned:**
-- **The sugar-only replicate is not sugar-only.** `match_types` maps both `LB3*` and `LB3[cd]` to the same 131 FlyWire GRNs, so the FlyWire replicate runs are identical in both screens (stimulated MN9 91.7 Hz; GNG232 -10.8). A sugar-only replicate needs a FlyWire sugar-GRN selection, e.g. Shiu's sugar set (6g). Pinned in `tests/golden/test_robust_screen_sugar.py` so a better mapping shows up.
+- **The LB3c+LB3d replicate is not restricted to LB3c+LB3d.** `match_types` maps both `LB3*` and `LB3[cd]` to the same 131 FlyWire GRNs, so the FlyWire replicate runs are identical in both screens (stimulated MN9 91.7 Hz; GNG232 -10.8). A matching replicate needs a FlyWire selection by modality, e.g. the sugar plus high-salt cells of flywire_annotations v3.2.0; Shiu's sugar set (6g) is itself mixed. Pinned in `tests/golden/test_robust_screen_sugar.py` so a better mapping shows up.
 - **NT-sign uncertainty remains the failing axis for both hits.** Sample s7 silences MN9 itself: stimulated MN9 is 0.2 Hz in both screens.
 - **Some bins are too small for the active pool.** The visual_projection|128 bin cannot be drawn from active neurons, so LC4 has no null p.
 - **Off-route only within 3 hops.** MN11D and Tr flexor MN have no LB3 -> MN9 route within 3 hops at min_weight 1. Longer routes exist in principle.
