@@ -25,15 +25,15 @@ Running log so a later session can resume. Newest entry first.
   - automatic active off-route negative control (`negative_controls`, `controls.parquet`);
   - null seeds keyed by bin;
   - store fingerprints in the plan hash;
-  - sugar-only example spec `w2_robust_pathway_mn9_sugar.yaml`.
+  - LB3c+LB3d example spec `w2_robust_pathway_mn9_sugar.yaml` (mixed set; earlier called sugar-only).
 - Measured (GOLDEN_RESULTS 6k):
   - **All LB3:** GNG232 -> MN9 is still the only hit, Conditional on NT signs. Its random null is now informative: 4/40 central-brain sets are at 0 (M13: 40/40), and the rest span -8.8 to +5.5 Hz. The auto control MN11D fires at 138.7 Hz and has no effect (+1.3 Hz, CI -1.3 to 3.8).
-  - **Sugar-only:** two hits, GNG232 (-20.7 Hz) and DNge080 (-14.2 Hz), both Conditional on NT signs. DNge080 was diluted by the water GRNs in the all-LB3 screen. Auto control: Tr flexor MN, -0.7 Hz.
-  - **Cost:** golden tests took 1,591 s / 10.3 GB (all LB3; M13: 1,088 s) and 1,175 s / 10.9 GB (sugar-only); `flyconn run` took 2,029 s / 11.2 GB and 1,300 s / 12.4 GB.
+  - **LB3c+LB3d (mixed; earlier called sugar-only):** two hits, GNG232 (-20.7 Hz) and DNge080 (-14.2 Hz), both Conditional on NT signs. DNge080 was diluted in the all-LB3 screen, which also drives LB3a (water) and LB3b (sugar/low-salt). Auto control: Tr flexor MN, -0.7 Hz.
+  - **Cost:** golden tests took 1,591 s / 10.3 GB (all LB3; M13: 1,088 s) and 1,175 s / 10.9 GB (LB3c+LB3d); `flyconn run` took 2,029 s / 11.2 GB and 1,300 s / 12.4 GB.
 - Paired statistics did not help at 10 trials: the exact Wilcoxon p floors at 0.002, so GNG232's q rose from 0.003 to 0.016. More trials, not pairing, would tighten q.
 - Sugar golden test runs in its own `robust-sugar` heavy shard (fourth job) to keep every job under 240 min. Both robustness golden tests now pull the MaleCNS NT probabilities and the FlyWire v783 replicate themselves. Without them the axes are skipped: heavy run 40178026092 skipped NT (GNG232 scored Strong instead of Conditional), and run 40282254552 skipped the replicate. Heavy run 40291949251 on the branch is green: 54 golden passed; core 2 h 57 min (the first run of the same suite took 1 h 43 min), robust-sugar 50 min.
 - Open:
-  - the sugar-only FlyWire replicate is not sugar-only (`match_types` maps LB3c/d to the same 131 GRNs as LB3*; use Shiu's sugar set);
+  - the LB3c+LB3d FlyWire replicate is not restricted to LB3c/d (`match_types` maps them to the same 131 GRNs as LB3*; select by v3.2.0 modality instead, Shiu's sugar set is mixed);
   - LC4's visual_projection|128 null bin cannot be drawn from active neurons;
   - "off-route" is only within 3 hops;
   - M12 open items unchanged.
@@ -102,9 +102,9 @@ Running log so a later session can resume. Newest entry first.
 
 - Nightly heavy-validation failed 2026-10-05 on 2 W5 tests (openpyxl missing: workflow lacked `--extra access`); fixed here (also on branch fix-heavy-ci).
 - Positive control: Shiu's literal rule (100 Hz -> 80 % of the 200 Hz readout) is unresolved on v630 itself; the 100 / 200 ratio plateaus at 0.70-0.79 above 0.25 mV. Transferring v630's onset ratio (50 / 200 Hz, 0.205 at 0.275 mV) recovers 0.273 mV (CI 0.268-0.279) on independent seeds (GOLDEN_RESULTS 6g, ADR-0009).
-- MaleCNS: LB3c+LB3d are sugar-like by output-partner profile (LB3a water-like). Onset-ratio calibration with LB3c+d: 0.188 mV (CI 0.185-0.192, support 0.99); with all LB3: ambiguous. Synapses per matched type pair are 1.47-1.67x FlyWire, predicting 0.165-0.187 mV.
+- MaleCNS: LB3c+LB3d are sugar-like by output-partner profile (LB3a water-like). (2026-12-29: by flywire_annotations v3.2.0 LB3c+LB3d is mixed, LB3d high-salt/heavy-metal; see the note on ADR-0009.) Onset-ratio calibration with LB3c+d: 0.188 mV (CI 0.185-0.192, support 0.99); with all LB3: ambiguous. Synapses per matched type pair are 1.47-1.67x FlyWire, predicting 0.165-0.187 mV.
 - 2026-10-10 (owner approved): sensitivity run (per-neuron sugar call 0.204 mV, probabilistic signs 0.189 mV; range 0.185-0.209); MaleCNS v1.0 now defaults to 0.188 mV via `flyconn.sim.CALIBRATIONS`, labelled "CALIBRATED BY PROTOCOL, not validated". W2 / sweep / pathway golden reruns in GOLDEN_RESULTS 6h: GNG232 -> MN9 effect robust; DNge080, inhibitory relays and the top-10 GNG selection are not.
-- Not done: the W2 example specs still stimulate all LB3 (sugar + water); a sugar-only (LB3c+d) variant would match the calibration stimulus.
+- Not done: the W2 example specs still stimulate all LB3 (sugar + water); an LB3c+d variant (mixed, see the note on ADR-0009) would match the calibration stimulus.
 
 ## 2026-10-04 — Pathway-ranked screens; v0.3.0
 
@@ -193,7 +193,7 @@ What works:
 
 Honest discrepancies:
 - JO-CE→aBN1 and JO-F→aBN1 from the repo notebook ID lists on the repo's own v630 parquet give 77 and 69 synapses, not the paper's 103 and 78. Pinned as regression values; cause UNVERIFIED (different JON list or export in the paper).
-- "Sugar GRN" cannot be selected by cell type: v783 types both sugar and water labellar GRNs as `LB3` (MaleCNS: `LB3a–d`). FlyWire W1 uses the Shiu ID list; MaleCNS W1 uses the LB3 group, documented as sugar+water.
+- "Sugar GRN" could not be selected by cell type: until flywire_annotations v3.2.0, v783 typed both sugar and water labellar GRNs as `LB3` (MaleCNS: `LB3a–d`). v3.2.0 gives a modality per cell (`cell_sub_class`). FlyWire W1 uses the Shiu ID list; MaleCNS W1 uses the LB3 group, documented as sugar+water.
 
 Deferred to M3+: threshold sweeps / NT sampling around these paths (M3), type-level path aggregation (fold into W1 report in M3).
 

@@ -1,4 +1,4 @@
-"""Golden: sugar-only (LB3c + LB3d) robustness screen on MaleCNS (ADR-0012; GOLDEN_RESULTS 6k).
+"""Golden: LB3c + LB3d (mixed; earlier called sugar-only) robustness screen on MaleCNS (ADR-0012; GOLDEN_RESULTS 6k).
 
 Same screen as test_robust_screen.py, stimulating only the GRN types that match the
 MaleCNS calibration stimulus (ADR-0009). Runs in its own robust-sugar CI shard to

@@ -20,7 +20,7 @@ uv run python examples/brain-multiverse/build.py      # writes index.html, print
 uv run python examples/brain-multiverse/simulate.py --silence GNG232 DNge080 --out my-run
 ```
 
-- `--stimulate` and `--readout` take cell types too; the defaults are LB3c + LB3d and MN9. Unknown types stop the script.
+- `--stimulate` and `--readout` take cell types too; the defaults are LB3c + LB3d (mixed sugar + high-salt taste cells, kept for comparability) and MN9. Unknown types stop the script.
 - It prints how many of 12 brains agree with the best guess, per trusted group. `--brains 13` runs only the best guess and the 12 draws with nothing trusted.
 - The `relays` group is whatever you silence. The page is built for the bundled run only.
 - A folder keeps one set of settings. With other settings the script stops and names what differs, so old brains are never reused by mistake.

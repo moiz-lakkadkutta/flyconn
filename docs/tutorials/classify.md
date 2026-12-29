@@ -33,8 +33,11 @@ calibration assumes.
 
 ### Custom reference groups
 
-FlyWire v783 calls both sugar and water labellar GRNs `LB3`. To tell them apart, build the
-atlas from your own neuron lists, e.g. the Shiu et al. sugar and water GRN ids:
+Before flywire_annotations v3.2.0, FlyWire v783 called all labellar GRNs of this group `LB3`. To
+tell subgroups apart, build the atlas from your own neuron lists. The example uses the Shiu et al.
+"sugar" and "water" GRN ids; by the v3.2.0 labels both lists are mixed (the sugar list contains
+high-salt/heavy-metal cells, the water list sugar cells), so for a real taste comparison select ids
+by `cell_sub_class` from that release instead:
 
 ```python
 import json

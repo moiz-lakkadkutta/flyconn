@@ -1,4 +1,4 @@
-"""Apply the w_syn re-calibration protocol to MaleCNS v1.0 (sugar-like LB3 GRNs -> MN9).
+"""Apply the w_syn re-calibration protocol to MaleCNS v1.0 (LB3c + LB3d GRNs -> MN9).
 
 Shiu et al. drove the sugar GRNs only; MaleCNS types its labellar GRNs as LB3a-d without a
 taste label. LB3c and LB3d are the sugar-like subtypes by output-partner profile against
@@ -7,6 +7,9 @@ the FlyWire sugar and water GRN sets (cosine 0.92 / 0.86 to sugar; LB3a is water
 control measured on v630 at the published w_syn (ADR-0009); the 100 / 200 Hz transfer
 and the literal 0.8 rule are reported alongside. All LB3 is run as the previous protocol's
 stimulus for comparison.
+
+Note (2026-12-29): by flywire_annotations v3.2.0, LB3d is high-salt/heavy-metal and Shiu's sugar
+list contains LB3d cells, so this stimulus is mixed and the similarity above is partly circular.
 
 This documents the procedure of ADR-0004 / ADR-0009; it does not validate MaleCNS
 simulations, which stay labelled uncalibrated until compared with independent data.
